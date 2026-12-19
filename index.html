@@ -1,1 +1,94 @@
 
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Trader</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial;padding:16px}
+h1{text-align:center;color:#35d6a0}
+.card{background:#1c293b;padding:18px;border-radius:14px;margin:14px 0}
+.price{font-size:30px;color:#35d6a0;text-align:center}
+button{background:#35d6a0;border:0;padding:13px;border-radius:9px;width:100%;font-size:16px;margin-top:10px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:0}
+small{color:#aeb9c9}
+</style>
+</head>
+<body>
+<h1>AI TRADER</h1>
+<div class="card">
+<h3>Bitcoin / USDT</h3>
+<div class="price" id="price">در حال دریافت قیمت...</div>
+<small>قیمت لحظه‌ای بایننس</small>
+</div>
+<div class="card">
+<h3>نمودار بیت‌کوین</h3>
+<canvas id="chart"></canvas>
+</div>
+<div class="card">
+<h3>مدیریت سرمایه</h3>
+<label>سرمایه (دلار)</label>
+<input id="capital" type="number" value="500">
+<label>اهرم</label>
+<input id="leverage" type="number" value="3">
+<label>ریسک هر معامله (%)</label>
+<input id="risk" type="number" value="1">
+<button onclick="calculate()">محاسبه حجم پوزیشن</button>
+<div id="result"></div>
+</div>
+<div class="card">
+<h3>تحلیل آزمایشی بازار</h3>
+<div id="signal">در انتظار داده‌های بازار...</div>
+<button onclick="analyze()">تحلیل بازار</button>
+</div>
+<script>
+let prices=[];
+let chart=new Chart(document.getElementById('chart'),{
+type:'line',
+data:{labels:[],datasets:[{label:'BTC/USDT',data:[],borderColor:'#35d6a0',tension:.25}]},
+options:{responsive:true,plugins:{legend:{labels:{color:'white'}}},
+scales:{x:{ticks:{color:'white'}},y:{ticks:{color:'white'}}}}
+});
+async function update(){
+try{
+let r=await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+let d=await r.json();
+document.getElementById('price').innerText='$'+Number(d.price).toLocaleString('en-US');
+prices.push(Number(d.price));
+if(prices.length>30)prices.shift();
+chart.data.labels=prices.map((_,i)=>i+1);
+chart.data.datasets[0].data=prices;
+chart.update();
+}catch(e){
+document.getElementById('price').innerText='اتصال برقرار نشد';
+}}
+function calculate(){
+let c=Number(document.getElementById('capital').value);
+let l=Number(document.getElementById('leverage').value);
+let risk=Number(document.getElementById('risk').value);
+if(c<=0||l<=0||risk<=0){document.getElementById('result').innerText='مقادیر معتبر وارد کن';return;}
+let loss=c*risk/100;
+let position=c*l;
+document.getElementById('result').innerHTML=
+'ارزش اسمی پوزیشن: $'+position.toFixed(2)+
+'<br>ریسک دلاری: $'+loss.toFixed(2)+
+'<br>حجم BTC تقریبی: '+(position/(prices.at(-1)||1)).toFixed(5)+
+'<br><small>این محاسبه با فرض استفاده از کل سرمایه و بدون احتساب کارمزد است.</small>';
+}
+function analyze(){
+if(prices.length<5){document.getElementById('signal').innerText='داده کافی نیست';return;}
+let a=prices[0],b=prices.at(-1);
+document.getElementById('signal').innerText=
+b>a?'روند کوتاه‌مدت صعودی است؛ فقط بررسی بیشتر، نه سیگنال خرید.':
+b<a?'روند کوتاه‌مدت نزولی است؛ فقط بررسی بیشتر، نه سیگنال فروش.':
+'بازار تقریباً بدون تغییر است.';
+}
+update();
+setInterval(update,5000);
+</script>
+</body>
+</html>
