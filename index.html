@@ -476,5 +476,23 @@ document.getElementById('riskResult').innerHTML=`
 }
 </script>
 
+function setRiskFromScan(symbol,type,entry,sl,tp1,tp2){
+ document.getElementById('tradeType').value=
+  type==='LONG'?'long':'short';
+
+ document.getElementById('entryPrice').value=entry;
+ document.getElementById('stopPrice').value=sl;
+ document.getElementById('tpOne').value=tp1;
+ document.getElementById('tpTwo').value=tp2;
+
+ document.getElementById('riskCalculator').scrollIntoView({
+  behavior:'smooth'
+ });
+
+ document.getElementById('riskResult').innerText=
+  'ارز انتخاب‌شده: '+symbol+' | '+type+
+  ' | اطلاعات معامله منتقل شد. حالا محاسبه را بزن.';
+}
+
 </body>
 </html>
