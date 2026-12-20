@@ -136,7 +136,7 @@ async function scanMarket(){
     const closes=candles.map(x=>Number(x[4]));
     const highs=candles.map(x=>Number(x[2]));
     const lows=candles.map(x=>Number(x[3]));
-
+const volumes=candles.map(x=>Number(x[5]));
     function ema(data,period){
      let k=2/(period+1);
      let value=data[0];
