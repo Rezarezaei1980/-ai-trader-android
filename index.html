@@ -169,23 +169,56 @@ async function scanMarket(){
     }
     atr/=14;
 
-    let signal='WAIT';
-    let score=0;
-    let sl=0,tp1=0,tp2=0;
+    
+let signal='WAIT';
+let score=0;
+let sl=0,tp1=0,tp2=0;
 
-    if(e9>e21 && rsi>=50 && rsi<=68){
-     signal='LONG';
-     score=75;
-     sl=entry-1.5*atr;
-     tp1=entry+1.5*atr;
-     tp2=entry+3*atr;
-    }else if(e9<e21 && rsi>=32 && rsi<=50){
-     signal='SHORT';
-     score=75;
-     sl=entry+1.5*atr;
-     tp1=entry-1.5*atr;
-     tp2=entry-3*atr;
-    }
+const avgVolume=volumes.slice(-20,-1)
+ .reduce((a,b)=>a+b,0)/19;
+
+const volumeRatio=avgVolume>0?volumes.at(-1)/avgVolume:0;
+const momentum=(entry-closes.at(-5))/closes.at(-5)*100;
+
+let longScore=0,shortScore=0;
+
+if(e9>e21) longScore+=30;
+if(e9<e21) shortScore+=30;
+
+if(rsi>=50&&rsi<=68) longScore+=25;
+if(rsi>=32&&rsi<=50) shortScore+=25;
+
+if(volumeRatio>=1.5){
+ longScore+=15;
+ shortScore+=15;
+}else if(volumeRatio>=1.2){
+ longScore+=10;
+ shortScore+=10;
+}
+
+if(momentum>0) longScore+=15;
+if(momentum<0) shortScore+=15;
+
+if(entry>e21) longScore+=15;
+if(entry<e21) shortScore+=15;
+
+if(longScore>shortScore){
+ score=longScore;
+ if(score>=70){
+  signal='LONG';
+  sl=entry-1.5*atr;
+  tp1=entry+1.5*atr;
+  tp2=entry+3*atr;
+ }
+}else if(shortScore>longScore){
+ score=shortScore;
+ if(score>=70){
+  signal='SHORT';
+  sl=entry+1.5*atr;
+  tp1=entry-1.5*atr;
+  tp2=entry-3*atr;
+ }
+}
 
     results.push({
      symbol:item.symbol,
