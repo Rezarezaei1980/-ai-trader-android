@@ -388,5 +388,93 @@ async function runSmartScanner(){
  }
 }
 </script>
+  
+<section id="riskCalculator" style="background:#172033;color:white;padding:18px;border-radius:14px;margin:20px 0;font-family:Arial">
+<h2>مدیریت سرمایه AI Trader</h2>
+
+<label>سرمایه (USDT)</label>
+<input id="capital" type="number" value="500" style="width:100%;padding:10px;margin:6px 0">
+
+<label>ریسک هر معامله (%)</label>
+<input id="riskPercent" type="number" value="1" style="width:100%;padding:10px;margin:6px 0">
+
+<label>اهرم</label>
+<input id="leverage" type="number" value="3" style="width:100%;padding:10px;margin:6px 0">
+
+<label>نوع معامله</label>
+<select id="tradeType" style="width:100%;padding:10px;margin:6px 0">
+<option value="long">LONG</option>
+<option value="short">SHORT</option>
+</select>
+
+<label>قیمت ورود</label>
+<input id="entryPrice" type="number" step="any" placeholder="Entry" style="width:100%;padding:10px;margin:6px 0">
+
+<label>حد ضرر</label>
+<input id="stopPrice" type="number" step="any" placeholder="Stop Loss" style="width:100%;padding:10px;margin:6px 0">
+
+<label>حد سود اول</label>
+<input id="tpOne" type="number" step="any" placeholder="TP1" style="width:100%;padding:10px;margin:6px 0">
+
+<label>حد سود دوم</label>
+<input id="tpTwo" type="number" step="any" placeholder="TP2" style="width:100%;padding:10px;margin:6px 0">
+
+<button onclick="calculateRisk()" style="width:100%;padding:13px;background:#16a34a;color:white;border:0;border-radius:8px;margin-top:12px;font-weight:bold">
+محاسبه حجم معامله
+</button>
+
+<div id="riskResult" style="margin-top:15px;line-height:2"></div>
+</section>
+
+<script>
+function calculateRisk(){
+const capital=Number(document.getElementById('capital').value);
+const riskPercent=Number(document.getElementById('riskPercent').value);
+const leverage=Number(document.getElementById('leverage').value);
+const type=document.getElementById('tradeType').value;
+const entry=Number(document.getElementById('entryPrice').value);
+const stop=Number(document.getElementById('stopPrice').value);
+const tp1=Number(document.getElementById('tpOne').value);
+const tp2=Number(document.getElementById('tpTwo').value);
+
+const valid=capital>0 && riskPercent>0 && riskPercent<=100 &&
+leverage>0 && entry>0 && stop>0 && tp1>0 && tp2>0 &&
+(type==='long'
+? stop<entry && tp1>entry && tp2>entry
+: stop>entry && tp1<entry && tp2<entry);
+
+if(!valid){
+document.getElementById('riskResult').innerHTML=
+'⚠️ لطفاً قیمت‌ها و تنظیمات را بررسی کن. جهت قیمت‌ها باید با نوع معامله سازگار باشد.';
+return;
+}
+
+const risk=capital*riskPercent/100;
+const distance=Math.abs(entry-stop);
+const quantity=risk/distance;
+const notional=quantity*entry;
+const margin=notional/leverage;
+
+const pnl1=(type==='long'?tp1-entry:entry-tp1)*quantity;
+const pnl2=(type==='long'?tp2-entry:entry-tp2)*quantity;
+
+const money=n=>n.toFixed(2);
+
+document.getElementById('riskResult').innerHTML=`
+<hr>
+<b>نتیجه محاسبات</b><br>
+ریسک دلاری: ${money(risk)} USDT<br>
+حجم معامله: ${quantity.toFixed(6)} واحد<br>
+ارزش پوزیشن: ${money(notional)} USDT<br>
+مارجین تقریبی: ${money(margin)} USDT<br>
+زیان در SL: ${money(risk)} USDT<br>
+سود احتمالی TP1: ${money(pnl1)} USDT<br>
+سود احتمالی TP2: ${money(pnl2)} USDT<br>
+نسبت ریسک به بازده TP1: ${(pnl1/risk).toFixed(2)}<br>
+نسبت ریسک به بازده TP2: ${(pnl2/risk).toFixed(2)}
+`;
+}
+</script>
+
 </body>
 </html>
