@@ -493,6 +493,256 @@ function setRiskFromScan(symbol,type,entry,sl,tp1,tp2){
   'ارز انتخاب‌شده: '+symbol+' | '+type+
   ' | اطلاعات معامله منتقل شد. حالا محاسبه را بزن.';
 }
+HTML
+
+<style>
+#aitx{direction:rtl;color:#fff;font-family:Arial,sans-serif;margin:18px 0}
+#aitx .panel{background:#1b2940;border:1px solid #34445f;border-radius:13px;padding:15px;margin:12px 0}
+#aitx h2,#aitx h3{margin:8px 0 14px}
+#aitx label{display:block;font-size:13px;margin:10px 0 5px;color:#bdcce0}
+#aitx input,#aitx select{width:100%;padding:11px;border-radius:8px;border:1px solid #465875;background:#101b2c;color:white;font-size:15px}
+#aitx button{border:0;border-radius:8px;padding:11px;background:#168bca;color:white;font-weight:bold;margin-top:12px;width:100%;cursor:pointer}
+#aitx .green{color:#37d99b}
+#aitx .red{color:#ff7373}
+#aitx .result{background:#101b2c;padding:12px;border-radius:9px;margin-top:12px;line-height:2}
+#aitx .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#aitx .trade{border-bottom:1px solid #465875;padding:12px 0;line-height:1.9}
+#aitx small{color:#aabbd0}
+</style>
+
+<div id="aitx">
+
+<h2>🚀 AI TRADER PRO</h2>
+<p>مرکز مدیریت سرمایه و عملکرد معاملات</p>
+
+<div class="panel">
+<h3>📊 ماشین حساب مدیریت ریسک</h3>
+
+<label>سرمایه حساب (USDT)</label>
+<input id="axCapital" type="number" value="500">
+
+<label>درصد ریسک هر معامله</label>
+<input id="axRisk" type="number" value="1" step="0.1">
+
+<label>قیمت ورود</label>
+<input id="axEntry" type="number" placeholder="مثلاً 88000">
+
+<label>حد ضرر</label>
+<input id="axStop" type="number" placeholder="مثلاً 87500">
+
+<label>اهرم</label>
+<select id="axLev">
+<option value="1">1x</option>
+<option value="2">2x</option>
+<option value="3" selected>3x</option>
+<option value="5">5x</option>
+<option value="10">10x</option>
+<option value="20">20x</option>
+</select>
+
+<button onclick="axCalculate()">محاسبه حجم معامله</button>
+<div id="axRiskResult" class="result">نتیجه محاسبات اینجا نمایش داده می‌شود.</div>
+</div>
+
+<div class="panel">
+<h3>📝 ژورنال معاملات</h3>
+
+<label>نام ارز</label>
+<input id="axSymbol" placeholder="BTCUSDT">
+
+<label>جهت معامله</label>
+<select id="axSide">
+<option value="LONG">LONG خرید</option>
+<option value="SHORT">SHORT فروش</option>
+</select>
+
+<label>قیمت ورود</label>
+<input id="axJEntry" type="number">
+
+<label>قیمت خروج</label>
+<input id="axJExit" type="number">
+
+<label>حجم دارایی (تعداد کوین)</label>
+<input id="axQty" type="number" step="any">
+
+<button onclick="axSaveTrade()">ثبت معامله و محاسبه سود و زیان</button>
+<div id="axJournalResult" class="result">معاملات ثبت‌شده در این قسمت نمایش داده می‌شوند.</div>
+</div>
+
+<div class="panel">
+<h3>📈 آمار عملکرد معاملاتی</h3>
+<div class="grid">
+<div class="result">تعداد معاملات<br><strong id="axCount">0</strong></div>
+<div class="result">معاملات سودده<br><strong id="axWins">0</strong></div>
+<div class="result">معاملات زیان‌ده<br><strong id="axLosses">0</strong></div>
+<div class="result">درصد برد<br><strong id="axWinRate">0%</strong></div>
+</div>
+<div class="result">مجموع سود و زیان خالص<br><strong id="axTotal">0 USDT</strong></div>
+<button onclick="axExport()">خروجی گرفتن از ژورنال</button>
+<button onclick="axClear()" style="background:#a83e48">پاک کردن ژورنال</button>
+</div>
+
+<div class="panel">
+<h3>🧠 چک لیست هوشمند معامله</h3>
+<p><small>پیش از ورود به معامله، شرایط زیر را بررسی کن.</small></p>
+<label><input type="checkbox" class="axCheck"> روند تایم‌فریم 1 ساعته مشخص است.</label>
+<label><input type="checkbox" class="axCheck"> حمایت یا مقاومت معتبر شناسایی شده است.</label>
+<label><input type="checkbox" class="axCheck"> RSI بررسی شده است.</label>
+<label><input type="checkbox" class="axCheck"> حد ضرر مشخص شده است.</label>
+<label><input type="checkbox" class="axCheck"> نسبت سود به زیان حداقل 2 به 1 است.</label>
+<div id="axChecklist" class="result">هنوز بررسی انجام نشده است.</div>
+<button onclick="axCheck()">ارزیابی شرایط معامله</button>
+</div>
+
+</div>
+
+<script>
+(function(){
+
+const $=id=>document.getElementById(id);
+
+window.axCalculate=function(){
+
+let capital=+$("axCapital").value;
+let risk=+$("axRisk").value;
+let entry=+$("axEntry").value;
+let stop=+$("axStop").value;
+let lev=+$("axLev").value;
+
+if(!capital||!entry||!stop||risk<=0||risk>100||
+entry<=0||stop<=0||entry===stop){
+$("axRiskResult").innerHTML="لطفاً اطلاعات معتبر وارد کن.";
+return;
+}
+
+let riskMoney=capital*risk/100;
+let distance=Math.abs(entry-stop);
+let qty=riskMoney/distance;
+let notional=qty*entry;
+let margin=notional/lev;
+let stopPercent=distance/entry*100;
+
+$("axRiskResult").innerHTML=
+"مقدار ریسک مجاز: <b>"+riskMoney.toFixed(2)+" USDT</b><br>"+
+"فاصله حد ضرر: "+stopPercent.toFixed(3)+"%<br>"+
+"حجم مجاز دارایی: <b>"+qty.toFixed(6)+"</b><br>"+
+"ارزش کل پوزیشن: <b>"+notional.toFixed(2)+" USDT</b><br>"+
+"وجه تضمین تقریبی: <b>"+margin.toFixed(2)+" USDT</b><br>"+
+"اهرم انتخابی: "+lev+"x<br>"+
+"<small>کارمزد، اسلیپیج و هزینه فاندینگ محاسبه نشده‌اند. اهرم سود و زیان دلاری را تغییر نمی‌دهد؛ فقط مارجین موردنیاز را تغییر می‌دهد.</small>";
+
+};
+
+function getTrades(){
+try{return JSON.parse(localStorage.getItem("aitx_trades")||"[]")}
+catch(e){return []}
+}
+
+function render(){
+
+let trades=getTrades();
+let wins=trades.filter(t=>t.pnl>0).length;
+let losses=trades.filter(t=>t.pnl<0).length;
+let total=trades.reduce((s,t)=>s+t.pnl,0);
+
+$("axCount").textContent=trades.length;
+$("axWins").textContent=wins;
+$("axLosses").textContent=losses;
+$("axWinRate").textContent=trades.length?
+(wins/trades.length*100).toFixed(1)+"%":"0%";
+
+$("axTotal").textContent=total.toFixed(2)+" USDT";
+$("axTotal").className=total>=0?"green":"red";
+
+$("axJournalResult").innerHTML=trades.length?
+trades.slice().reverse().map(t=>
+'<div class="trade"><b>'+t.symbol+'</b> | '+t.side+
+'<br>ورود: '+t.entry+' | خروج: '+t.exit+
+'<br>حجم: '+t.qty+
+'<br><b class="'+(t.pnl>=0?'green':'red')+'">'+
+(t.pnl>=0?'+':'')+t.pnl.toFixed(2)+' USDT</b>'+
+'<br><small>'+t.date+'</small></div>'
+).join(""):"هنوز معامله‌ای ثبت نشده است.";
+}
+
+window.axSaveTrade=function(){
+
+let symbol=$("axSymbol").value.trim().toUpperCase();
+let side=$("axSide").value;
+let entry=+$("axJEntry").value;
+let exit=+$("axJExit").value;
+let qty=+$("axQty").value;
+
+if(!symbol||entry<=0||exit<=0||qty<=0){
+alert("اطلاعات معامله را کامل و صحیح وارد کن.");
+return;
+}
+
+let pnl=(side==="LONG"?exit-entry:entry-exit)*qty;
+
+let trades=getTrades();
+trades.push({
+symbol,side,entry,exit,qty,pnl,
+date:new Date().toLocaleString()
+});
+
+try{
+localStorage.setItem("aitx_trades",JSON.stringify(trades));
+}catch(e){
+alert("فضای ذخیره‌سازی مرورگر کافی نیست.");
+return;
+}
+
+render();
+$("axSymbol").value="";
+$("axJEntry").value="";
+$("axJExit").value="";
+$("axQty").value="";
+};
+
+window.axCheck=function(){
+
+let checks=[...document.querySelectorAll("#aitx .axCheck")];
+let score=checks.filter(c=>c.checked).length;
+
+$("axChecklist").innerHTML=
+"امتیاز آمادگی: <b>"+score+" از 5</b><br>"+
+(score===5?"همه شرایط بررسی شده‌اند.": 
+"هنوز "+(5-score)+" مورد بررسی نشده است.")+
+"<br><small>این چک‌لیست تضمین‌کننده سودآوری نیست.</small>";
+};
+
+window.axExport=function(){
+
+let trades=getTrades();
+if(!trades.length){alert("ژورنال خالی است.");return;}
+
+let rows=[["Symbol","Side","Entry","Exit","Quantity","PnL","Date"]];
+trades.forEach(t=>rows.push([
+t.symbol,t.side,t.entry,t.exit,t.qty,t.pnl,t.date
+]));
+
+let csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n");
+let blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+let url=URL.createObjectURL(blob);
+let a=document.createElement("a");
+a.href=url;
+a.download="AI-Trader-Journal.csv";
+a.click();
+URL.revokeObjectURL(url);
+};
+
+window.axClear=function(){
+if(confirm("آیا مطمئنی تمام معاملات ژورنال پاک شوند؟")){
+localStorage.removeItem("aitx_trades");
+render();
+}
+};
+
+render();
+
+})();
+</script>
 
 </body>
 </html>
