@@ -1,313 +1,174 @@
-({
-     symbol:coin.symbol,direction,score,rsi:r,
-     price,sl,tp,volumeRatio
-    });
-   }catch(e){}
-  }
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>AI Trader</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#0d1523;--card:#172438;--card2:#203149;--green:#35d6a0;--red:#ff7373;--muted:#aeb9c9;--line:#30445e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,Tahoma,sans-serif;padding:14px;line-height:1.7}
+h1{text-align:center;color:var(--green)}
+h2{font-size:20px}
+.card{background:var(--card);padding:16px;border-radius:14px;margin:13px 0;border:1px solid #253750}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.stat{background:var(--card2);padding:12px;border-radius:10px;text-align:center}
+.stat b{display:block;font-size:19px;color:var(--green)}
+label{display:block;margin-top:9px;color:#dce6f3}
+input,select,textarea{width:100%;padding:11px;margin:5px 0 8px;border-radius:8px;border:1px solid var(--line);background:#0e1a2b;color:#fff;font-size:15px}
+button{background:var(--green);color:#092018;border:0;padding:12px;border-radius:9px;width:100%;font-size:15px;font-weight:bold;margin-top:8px}
+button:disabled{opacity:.55}
+button.secondary{background:#30445e;color:#fff}
+button.danger{background:#a83e4b;color:white}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.price{font-size:28px;color:var(--green);text-align:center;direction:ltr}
+.long{color:var(--green)}.short{color:var(--red)}.wait{color:#d2d8e2}
+.result{background:#22344c;border-radius:10px;padding:12px;margin:9px 0;overflow-wrap:anywhere}
+.result-head{display:flex;justify-content:space-between}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+.table-wrap{overflow-x:auto}
+.note{font-size:12px;color:var(--muted)}
+.good{color:var(--green)}.bad{color:var(--red)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+</style>
+</head>
+<body>
 
-  results.sort((a,b)=>b.score-a.score);
+<h1>AI TRADER</h1>
+<p style="text-align:center">دستیار تحلیل بازار و مدیریت ریسک</p>
 
-  output.innerHTML=results.map(x=>`
-   <div style="background:#26364b;padding:14px;margin:10px 0;border-radius:10px">
-    <b>${x.symbol}</b>
-    <span style="float:left">${x.direction}</span>
-    <hr>
-    امتیاز: ${x.score}/100
-    <br>RSI: ${x.rsi.toFixed(1)}
-    <br>نسبت حجم: ${x.volumeRatio.toFixed(2)}
-    <br>قیمت: ${x.price}
-    <br>حد ضرر آزمایشی: ${x.sl||'-'}
-    <br>هدف آزمایشی: ${x.tp||'-'}
-    <br><small>سیگنال تحقیقاتی؛ نیازمند تأیید دستی</small>
-   </div>
-  `).join('');
+<div class="card">
+<h2>وضعیت بازار</h2>
+<div class="price" id="btcPrice">در حال دریافت قیمت...</div>
+<div class="grid">
+<div class="stat">منبع داده<b id="priceSource">—</b></div>
+<div class="stat">آخرین به‌روزرسانی<b id="lastUpdate">—</b></div>
+</div>
+<div style="height:220px;margin-top:12px">
+<canvas id="btcChart"></canvas>
+</div>
+<div class="note" id="priceNote">قیمت عمومی بیت‌کوین</div>
+</div>
 
-  status.innerText='تحلیل تکمیل شد؛ '+results.length+' ارز بررسی شدند.';
- }catch(e){
-  status.innerText='خطا در دریافت داده‌ها؛ دوباره تلاش کن.';
- }
-}
-</script>
-  
-<section id="riskCalculator" style="background:#172033;color:white;padding:18px;border-radius:14px;margin:20px 0;font-family:Arial">
-<h2>مدیریت سرمایه AI Trader</h2>
+<div class="card" id="scanner">
+<h2>🔎 اسکنر بازار فیوچرز</h2>
+<p>منبع اصلی OKX و منابع پشتیبان Bybit و Binance</p>
+<div class="row">
+<div>
+<label>تایم‌فریم</label>
+<select id="scanTf">
+<option value="5m">۵ دقیقه</option>
+<option value="15m">۱۵ دقیقه</option>
+<option value="1h">۱ ساعت</option>
+</select>
+</div>
+<div>
+<label>تعداد ارزها</label>
+<select id="scanLimit">
+<option value="50">۵۰</option>
+<option value="100" selected>۱۰۰</option>
+<option value="250">۲۵۰</option>
+<option value="500">۵۰۰</option>
+</select>
+</div>
+</div>
+<button id="scanBtn" onclick="scanMarket()">شروع اسکن بازار</button>
+<div id="scanStatus" class="note">آماده اسکن</div>
+<div id="scanResults"></div>
+</div>
 
+<div class="card" id="smartScanner">
+<h2>🧠 تحلیل هوشمند چندتایم‌فریمی</h2>
+<p>تحلیل هم‌زمان تایم‌فریم ۵ و ۱۵ دقیقه</p>
+<button id="smartBtn" onclick="runSmartScanner()">شروع تحلیل هوشمند</button>
+<div id="smartStatus" class="note">آماده تحلیل</div>
+<div id="smartResults"></div>
+</div>
+
+<div class="card" id="riskCalculator">
+<h2>مدیریت سرمایه و ریسک</h2>
 <label>سرمایه (USDT)</label>
-<input id="capital" type="number" value="500" style="width:100%;padding:10px;margin:6px 0">
-
+<input id="capital" type="number" value="500">
 <label>ریسک هر معامله (%)</label>
-<input id="riskPercent" type="number" value="1" style="width:100%;padding:10px;margin:6px 0">
-
+<input id="riskPercent" type="number" value="1">
 <label>اهرم</label>
-<input id="leverage" type="number" value="3" style="width:100%;padding:10px;margin:6px 0">
-
-<label>نوع معامله</label>
-<select id="tradeType" style="width:100%;padding:10px;margin:6px 0">
+<input id="leverage" type="number" value="3">
+<label>جهت معامله</label>
+<select id="tradeType">
 <option value="long">LONG</option>
 <option value="short">SHORT</option>
 </select>
-
+<label>نماد</label>
+<input id="tradeSymbol" placeholder="BTC-USDT-SWAP">
 <label>قیمت ورود</label>
-<input id="entryPrice" type="number" step="any" placeholder="Entry" style="width:100%;padding:10px;margin:6px 0">
-
+<input id="entryPrice" type="number" step="any">
 <label>حد ضرر</label>
-<input id="stopPrice" type="number" step="any" placeholder="Stop Loss" style="width:100%;padding:10px;margin:6px 0">
-
-<label>حد سود اول</label>
-<input id="tpOne" type="number" step="any" placeholder="TP1" style="width:100%;padding:10px;margin:6px 0">
-
-<label>حد سود دوم</label>
-<input id="tpTwo" type="number" step="any" placeholder="TP2" style="width:100%;padding:10px;margin:6px 0">
-
-<button onclick="calculateRisk()" style="width:100%;padding:13px;background:#16a34a;color:white;border:0;border-radius:8px;margin-top:12px;font-weight:bold">
-محاسبه حجم معامله
-</button>
-
-<div id="riskResult" style="margin-top:15px;line-height:2"></div>
-</section>
-
-<script>
-function calculateRisk(){
-const capital=Number(document.getElementById('capital').value);
-const riskPercent=Number(document.getElementById('riskPercent').value);
-const leverage=Number(document.getElementById('leverage').value);
-const type=document.getElementById('tradeType').value;
-const entry=Number(document.getElementById('entryPrice').value);
-const stop=Number(document.getElementById('stopPrice').value);
-const tp1=Number(document.getElementById('tpOne').value);
-const tp2=Number(document.getElementById('tpTwo').value);
-
-const valid=capital>0 && riskPercent>0 && riskPercent<=100 &&
-leverage>0 && entry>0 && stop>0 && tp1>0 && tp2>0 &&
-(type==='long'
-? stop<entry && tp1>entry && tp2>entry
-: stop>entry && tp1<entry && tp2<entry);
-
-if(!valid){
-document.getElementById('riskResult').innerHTML=
-'⚠️ لطفاً قیمت‌ها و تنظیمات را بررسی کن. جهت قیمت‌ها باید با نوع معامله سازگار باشد.';
-return;
-}
-
-const risk=capital*riskPercent/100;
-const distance=Math.abs(entry-stop);
-const quantity=risk/distance;
-const notional=quantity*entry;
-const margin=notional/leverage;
-
-const pnl1=(type==='long'?tp1-entry:entry-tp1)*quantity;
-const pnl2=(type==='long'?tp2-entry:entry-tp2)*quantity;
-
-const money=n=>n.toFixed(2);
-
-document.getElementById('riskResult').innerHTML=`
-<hr>
-<b>نتیجه محاسبات</b><br>
-ریسک دلاری: ${money(risk)} USDT<br>
-حجم معامله: ${quantity.toFixed(6)} واحد<br>
-ارزش پوزیشن: ${money(notional)} USDT<br>
-مارجین تقریبی: ${money(margin)} USDT<br>
-زیان در SL: ${money(risk)} USDT<br>
-سود احتمالی TP1: ${money(pnl1)} USDT<br>
-سود احتمالی TP2: ${money(pnl2)} USDT<br>
-نسبت ریسک به بازده TP1: ${(pnl1/risk).toFixed(2)}<br>
-نسبت ریسک به بازده TP2: ${(pnl2/risk).toFixed(2)}
-`;
-}
-</script>
-
-function setRiskFromScan(symbol,type,entry,sl,tp1,tp2){
- document.getElementById('tradeType').value=
-  type==='LONG'?'long':'short';
-
- document.getElementById('entryPrice').value=entry;
- document.getElementById('stopPrice').value=sl;
- document.getElementById('tpOne').value=tp1;
- document.getElementById('tpTwo').value=tp2;
-
- document.getElementById('riskCalculator').scrollIntoView({
-  behavior:'smooth'
- });
-
- document.getElementById('riskResult').innerText=
-  'ارز انتخاب‌شده: '+symbol+' | '+type+
-  ' | اطلاعات معامله منتقل شد. حالا محاسبه را بزن.';
-}
-HTML
-
-<style>
-#aitx{direction:rtl;color:#fff;font-family:Arial,sans-serif;margin:18px 0}
-#aitx .panel{background:#1b2940;border:1px solid #34445f;border-radius:13px;padding:15px;margin:12px 0}
-#aitx h2,#aitx h3{margin:8px 0 14px}
-#aitx label{display:block;font-size:13px;margin:10px 0 5px;color:#bdcce0}
-#aitx input,#aitx select{width:100%;padding:11px;border-radius:8px;border:1px solid #465875;background:#101b2c;color:white;font-size:15px}
-#aitx button{border:0;border-radius:8px;padding:11px;background:#168bca;color:white;font-weight:bold;margin-top:12px;width:100%;cursor:pointer}
-#aitx .green{color:#37d99b}
-#aitx .red{color:#ff7373}
-#aitx .result{background:#101b2c;padding:12px;border-radius:9px;margin-top:12px;line-height:2}
-#aitx .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#aitx .trade{border-bottom:1px solid #465875;padding:12px 0;line-height:1.9}
-#aitx small{color:#aabbd0}
-</style>
-
-<div id="aitx">
-
-<h2>🚀 AI TRADER PRO</h2>
-<p>مرکز مدیریت سرمایه و عملکرد معاملات</p>
-
-<div class="panel">
-<h3>📊 ماشین حساب مدیریت ریسک</h3>
-
-<label>سرمایه حساب (USDT)</label>
-<input id="axCapital" type="number" value="500">
-
-<label>درصد ریسک هر معامله</label>
-<input id="axRisk" type="number" value="1" step="0.1">
-
-<label>قیمت ورود</label>
-<input id="axEntry" type="number" placeholder="مثلاً 88000">
-
-<label>حد ضرر</label>
-<input id="axStop" type="number" placeholder="مثلاً 87500">
-
-<label>اهرم</label>
-<select id="axLev">
-<option value="1">1x</option>
-<option value="2">2x</option>
-<option value="3" selected>3x</option>
-<option value="5">5x</option>
-<option value="10">10x</option>
-<option value="20">20x</option>
-</select>
-
-<button onclick="axCalculate()">محاسبه حجم معامله</button>
-<div id="axRiskResult" class="result">نتیجه محاسبات اینجا نمایش داده می‌شود.</div>
+<input id="stopPrice" type="number" step="any">
+<label>هدف اول</label>
+<input id="tpOne" type="number" step="any">
+<label>هدف دوم</label>
+<input id="tpTwo" type="number" step="any">
+<button onclick="calculateRisk()">محاسبه حجم معامله</button>
+<div id="riskResult" class="result">اطلاعات معامله را وارد کن.</div>
 </div>
 
-<div class="panel">
-<h3>📝 ژورنال معاملات</h3>
-
-<label>نام ارز</label>
-<input id="axSymbol" placeholder="BTCUSDT">
-
-<label>جهت معامله</label>
-<select id="axSide">
-<option value="LONG">LONG خرید</option>
-<option value="SHORT">SHORT فروش</option>
+<div class="card" id="tradeJournal">
+<h2>📒 ژورنال معاملات</h2>
+<label>نماد</label>
+<input id="jSymbol" placeholder="BTCUSDT">
+<label>جهت</label>
+<select id="jDirection">
+<option>LONG</option>
+<option>SHORT</option>
 </select>
-
 <label>قیمت ورود</label>
-<input id="axJEntry" type="number">
-
+<input id="jEntry" type="number" step="any">
 <label>قیمت خروج</label>
-<input id="axJExit" type="number">
-
-<label>حجم دارایی (تعداد کوین)</label>
-<input id="axQty" type="number" step="any">
-
-<button onclick="axSaveTrade()">ثبت معامله و محاسبه سود و زیان</button>
-<div id="axJournalResult" class="result">معاملات ثبت‌شده در این قسمت نمایش داده می‌شوند.</div>
-</div>
-
-<div class="panel">
-<h3>📈 آمار عملکرد معاملاتی</h3>
+<input id="jExit" type="number" step="any">
+<label>حجم معامله</label>
+<input id="jQty" type="number" step="any">
+<label>کارمزد کل</label>
+<input id="jFee" type="number" value="0">
+<label>یادداشت</label>
+<textarea id="jNotes" rows="2"></textarea>
+<button onclick="addJournal()">ثبت معامله</button>
 <div class="grid">
-<div class="result">تعداد معاملات<br><strong id="axCount">0</strong></div>
-<div class="result">معاملات سودده<br><strong id="axWins">0</strong></div>
-<div class="result">معاملات زیان‌ده<br><strong id="axLosses">0</strong></div>
-<div class="result">درصد برد<br><strong id="axWinRate">0%</strong></div>
+<div class="stat">تعداد معاملات<b id="jCount">۰</b></div>
+<div class="stat">سود و زیان<b id="jNet">0.00</b></div>
+<div class="stat">درصد برد<b id="jWin">0%</b></div>
 </div>
-<div class="result">مجموع سود و زیان خالص<br><strong id="axTotal">0 USDT</strong></div>
-<button onclick="axExport()">خروجی گرفتن از ژورنال</button>
-<button onclick="axClear()" style="background:#a83e48">پاک کردن ژورنال</button>
+<div id="journalList"></div>
+<div class="row">
+<button class="secondary" onclick="exportJournal()">خروجی CSV</button>
+<button class="danger" onclick="clearJournal()">پاک‌کردن ژورنال</button>
 </div>
-
-<div class="panel">
-<h3>🧠 چک لیست هوشمند معامله</h3>
-<p><small>پیش از ورود به معامله، شرایط زیر را بررسی کن.</small></p>
-<label><input type="checkbox" class="axCheck"> روند تایم‌فریم 1 ساعته مشخص است.</label>
-<label><input type="checkbox" class="axCheck"> حمایت یا مقاومت معتبر شناسایی شده است.</label>
-<label><input type="checkbox" class="axCheck"> RSI بررسی شده است.</label>
-<label><input type="checkbox" class="axCheck"> حد ضرر مشخص شده است.</label>
-<label><input type="checkbox" class="axCheck"> نسبت سود به زیان حداقل 2 به 1 است.</label>
-<div id="axChecklist" class="result">هنوز بررسی انجام نشده است.</div>
-<button onclick="axCheck()">ارزیابی شرایط معامله</button>
 </div>
 
+<div class="card" id="semiAuto">
+<h2>🛡️ حالت نیمه‌خودکار</h2>
+<p>بررسی سیگنال و تأیید دستی معامله</p>
+<select id="platform">
+<option value="manual">ثبت دستی در صرافی</option>
+<option value="truetrade">TrueTrade</option>
+</select>
+<div id="executionReview" class="result">ابتدا یک سیگنال انتخاب کن.</div>
+<button class="secondary" onclick="reviewTrade()">بررسی معامله</button>
+<p class="note">ارسال سفارش واقعی هنوز فعال نیست.</p>
 </div>
 
-<script>
-(function(){
+<div class="card">
+<h2>منابع داده</h2>
+<div class="note">
+OKX: منبع اصلی<br>
+Bybit: پشتیبان اول<br>
+Binance Futures: پشتیبان دوم<br>
+CoinGecko: کنترل قیمت عمومی
+</div>
+<button class="secondary" onclick="refreshPrice()">به‌روزرسانی قیمت BTC</button>
+</div>
 
-const $=id=>document.getElementById(id);
-
-window.axCalculate=function(){
-
-let capital=+$("axCapital").value;
-let risk=+$("axRisk").value;
-let entry=+$("axEntry").value;
-let stop=+$("axStop").value;
-let lev=+$("axLev").value;
-
-if(!capital||!entry||!stop||risk<=0||risk>100||
-entry<=0||stop<=0||entry===stop){
-$("axRiskResult").innerHTML="لطفاً اطلاعات معتبر وارد کن.";
-return;
-}
-
-let riskMoney=capital*risk/100;
-let distance=Math.abs(entry-stop);
-let qty=riskMoney/distance;
-let notional=qty*entry;
-let margin=notional/lev;
-let stopPercent=distance/entry*100;
-
-$("axRiskResult").innerHTML=
-"مقدار ریسک مجاز: <b>"+riskMoney.toFixed(2)+" USDT</b><br>"+
-"فاصله حد ضرر: "+stopPercent.toFixed(3)+"%<br>"+
-"حجم مجاز دارایی: <b>"+qty.toFixed(6)+"</b><br>"+
-"ارزش کل پوزیشن: <b>"+notional.toFixed(2)+" USDT</b><br>"+
-"وجه تضمین تقریبی: <b>"+margin.toFixed(2)+" USDT</b><br>"+
-"اهرم انتخابی: "+lev+"x<br>"+
-"<small>کارمزد، اسلیپیج و هزینه فاندینگ محاسبه نشده‌اند. اهرم سود و زیان دلاری را تغییر نمی‌دهد؛ فقط مارجین موردنیاز را تغییر می‌دهد.</small>";
-
-};
-
-function getTrades(){
-try{return JSON.parse(localStorage.getItem("aitx_trades")||"[]")}
-catch(e){return []}
-}
-
-function render(){
-
-let trades=getTrades();
-let wins=trades.filter(t=>t.pnl>0).length;
-let losses=trades.filter(t=>t.pnl<0).length;
-let total=trades.reduce((s,t)=>s+t.pnl,0);
-
-$("axCount").textContent=trades.length;
-$("axWins").textContent=wins;
-$("axLosses").textContent=losses;
-$("axWinRate").textContent=trades.length?
-(wins/trades.length*100).toFixed(1)+"%":"0%";
-
-$("axTotal").textContent=total.toFixed(2)+" USDT";
-$("axTotal").className=total>=0?"green":"red";
-
-$("axJournalResult").innerHTML=trades.length?
-trades.slice().reverse().map(t=>
-'<div class="trade"><b>'+t.symbol+'</b> | '+t.side+
-'<br>ورود: '+t.entry+' | خروج: '+t.exit+
-'<br>حجم: '+t.qty+
-'<br><b class="'+(t.pnl>=0?'green':'red')+'">'+
-(t.pnl>=0?'+':'')+t.pnl.toFixed(2)+' USDT</b>'+
-'<br><small>'+t.date+'</small></div>'
-).join(""):"هنوز معامله‌ای ثبت نشده است.";
-}
-
-window.axSaveTrade=function(){
-
-let symbol=$("axSymbol").value.trim().toUpperCase();
-let side=$("axSide").value;
-let entry=+$("axJEntry").value;
-let exit=+$("axJExit"
+<footer>AI Trader - ابزار کمکی تحلیل بازار</footer>
