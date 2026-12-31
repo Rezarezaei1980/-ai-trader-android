@@ -3,430 +3,238 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1523">
+<meta name="theme-color" content="#0b1220">
 <title>AI Trader</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-:root{--bg:#0d1523;--card:#172438;--card2:#22344c;--green:#35d6a0;--red:#ff7373;--yellow:#ffd166;--muted:#aeb9c9;--line:#30445e}
-*{box-sizing:border-box}
-body{margin:0;padding:13px;background:var(--bg);color:#fff;font-family:Arial,Tahoma,sans-serif;line-height:1.8}
-h1{text-align:center;color:var(--green);margin:8px 0}
-h2{font-size:18px;margin:0 0 10px}
-h3{font-size:15px;color:var(--green)}
-p{margin:7px 0}
-.card{background:var(--card);padding:15px;border-radius:14px;margin:13px 0;border:1px solid #253750}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stat{background:var(--card2);padding:11px;border-radius:10px;text-align:center;overflow-wrap:anywhere}
-.stat b{display:block;color:var(--green);font-size:17px;direction:ltr}
-label{display:block;margin-top:9px;color:#dce6f3}
-input,select,textarea{width:100%;padding:11px;margin:5px 0 8px;border-radius:8px;border:1px solid var(--line);background:#0e1a2b;color:#fff;font-size:15px}
-input[type=checkbox]{width:auto;margin-left:7px}
-button{background:var(--green);color:#092018;border:0;padding:12px;border-radius:9px;width:100%;font-size:15px;font-weight:bold;margin-top:8px;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.secondary{background:#30445e;color:#fff}
-button.danger{background:#a83e4b;color:#fff}
-.price{font-size:27px;color:var(--green);text-align:center;direction:ltr}
-.result{background:var(--card2);border-radius:10px;padding:12px;margin:9px 0;overflow-wrap:anywhere}
-.long,.good{color:var(--green)}.short,.bad{color:var(--red)}.wait{color:var(--yellow)}
-.note{font-size:12px;color:var(--muted)}
-.muted{color:var(--muted)}
-hr{border:0;border-top:1px solid var(--line);margin:11px 0}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
-td,th{padding:8px;border-bottom:1px solid var(--line);text-align:right}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
-.pill{display:inline-block;padding:2px 8px;border-radius:20px;background:#30445e;font-size:11px}
-.progress{height:8px;background:#0e1a2b;border-radius:20px;overflow:hidden;margin:8px 0}
-.progress>i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.smallbtn{width:auto;padding:7px 10px;font-size:12px;margin:4px 0}
-@media(max-width:380px){body{padding:8px}.card{padding:11px}.row{grid-template-columns:1fr}}
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--line:#263750;--txt:#e8eef8;--muted:#9aabc2;--green:#20c997;--red:#ff647c;--yellow:#f6c85f;--blue:#65a8ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+header{padding:18px 15px;background:linear-gradient(135deg,#14243b,#0b1220);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:22px;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0}
+h2{font-size:16px;margin:0 0 11px}h3{font-size:14px;margin:0 0 7px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}
+input,select,button{font:inherit}input,select{width:100%;background:#0d1728;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+button{border:0;border-radius:9px;padding:11px 14px;background:var(--blue);color:#061225;font-weight:bold;cursor:pointer}
+button.secondary{background:#263750;color:var(--txt)}button.danger{background:#6d2939;color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:17px;overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:12px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
+.progress{height:8px;background:#25334a;border-radius:20px;overflow:hidden;margin:9px 0}.progress div{height:100%;width:0;background:var(--blue);transition:width .2s}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:right}th{color:var(--muted);font-weight:normal}
+.signal{font-weight:bold}.long{color:var(--green)}.short{color:var(--red)}.wait{color:var(--yellow)}
+.notice{padding:10px;border-radius:9px;background:#332b18;color:#f4d78c;font-size:12px}
+canvas{max-height:260px}.hidden{display:none}.tag{font-size:11px;padding:3px 7px;border-radius:20px;background:#263750;color:#d9e6fa}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}header{position:static}}
 </style>
 </head>
 <body>
-<h1>AI TRADER</h1>
-<p class="note" style="text-align:center">دستیار تحلیل بازار، اسکن فیوچرز و مدیریت ریسک</p>
-
-<section class="card">
-<h2>📡 وضعیت سیستم</h2>
-<div class="grid">
- <div class="stat">وضعیت اتصال<b id="connection">در انتظار</b></div>
- <div class="stat">منبع داده<b id="source">—</b></div>
- <div class="stat">آخرین به‌روزرسانی<b id="updated">—</b></div>
- <div class="stat">تعداد نمادهای بازار<b id="universeCount">—</b></div>
-</div>
-<div id="systemStatus" class="result">آماده به کار؛ برای شروع اسکن بازار را اجرا کن.</div>
+<header><h1>AI Trader <span class="tag">نسخه حرفه‌ای</span></h1><p>اسکن بازار فیوچرز • تحلیل چندتایم‌فریمی • مدیریت ریسک • ژورنال</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>قیمت BTC</small><strong id="btcPrice">—</strong></div>
+ <div class="stat"><small>منبع فعال</small><strong id="sourceStatus">آماده</strong></div>
+ <div class="stat"><small>تعداد بررسی‌شده</small><strong id="scannedCount">0</strong></div>
+ <div class="stat"><small>سیگنال‌های معتبر</small><strong id="signalCount">0</strong></div>
 </section>
-
-<section class="card">
-<h2>₿ قیمت و نمودار بیت‌کوین</h2>
-<div class="price" id="btcPrice">در حال دریافت...</div>
-<div class="grid">
- <div class="stat">تغییر ۲۴ ساعته<b id="btcChange">—</b></div>
- <div class="stat">منبع قیمت<b id="btcSource">—</b></div>
-</div>
-<div style="height:220px;margin-top:12px"><canvas id="btcChart"></canvas></div>
-<button class="secondary" onclick="refreshPrice()">به‌روزرسانی قیمت</button>
+<section class="panel">
+ <h2>تنظیمات اسکن هوشمند</h2>
+ <div class="controls">
+  <div><label>منبع داده</label><select id="source"><option value="okx">OKX (اصلی)</option><option value="bybit">Bybit (پشتیبان)</option><option value="binance">Binance Futures</option></select></div>
+  <div><label>تایم‌فریم اصلی</label><select id="timeframe"><option value="5m">5 دقیقه</option><option value="15m">15 دقیقه</option><option value="1h">1 ساعت</option></select></div>
+  <div><label>تعداد ارزها</label><select id="scanLimit"><option value="100">100 ارز</option><option value="250">250 ارز</option><option value="500" selected>500 ارز</option><option value="all">همه ارزها</option></select></div>
+  <div><label>حداقل امتیاز</label><select id="minScore"><option value="50">50</option><option value="60" selected>60</option><option value="70">70</option><option value="80">80</option></select></div>
+  <div><label>حداقل حجم ۲۴ ساعته (USDT)</label><select id="minVolume"><option value="1000000">1 میلیون</option><option value="5000000">5 میلیون</option><option value="10000000" selected>10 میلیون</option><option value="25000000">25 میلیون</option></select></div>
+  <div><label>حالت معامله</label><select id="tradeMode"><option value="semi">نیمه‌خودکار با تأیید دستی</option><option value="analysis">فقط تحلیل</option></select></div>
+ </div>
+ <div class="row" style="margin-top:12px"><button id="scanBtn">شروع اسکن بازار</button><button class="secondary" id="stopBtn" disabled>توقف اسکن</button><button class="secondary" id="btcBtn">به‌روزرسانی BTC</button></div>
+ <div class="progress"><div id="progressBar"></div></div><div class="muted" id="progressText">آماده اسکن</div>
+ <p class="muted">اسکن تمام قراردادهای USDT دائمیِ قابل دریافت از منبع انتخابی انجام می‌شود. برای جلوگیری از محدودیت API، درخواست‌ها با هم‌زمانی محدود ارسال می‌شوند.</p>
 </section>
-
-<section class="card" id="scanner">
-<h2>🔎 اسکنر قراردادهای فیوچرز USDT</h2>
-<p class="note">فهرست نمادها از صرافی انتخاب‌شده دریافت می‌شود؛ داده کندل در صورت امکان از منابع پشتیبان گرفته می‌شود.</p>
-<div class="row">
- <div><label>منبع اصلی فهرست بازار</label>
- <select id="mainSource"><option value="okx">OKX</option><option value="bybit">Bybit</option><option value="binance">Binance Futures</option></select></div>
- <div><label>تایم‌فریم اسکن</label>
- <select id="scanTf"><option value="5m">۵ دقیقه</option><option value="15m">۱۵ دقیقه</option><option value="1h">۱ ساعت</option></select></div>
-</div>
-<div class="row">
- <div><label>دامنه اسکن</label>
- <select id="scanLimit"><option value="100">۱۰۰ نماد برتر</option><option value="250">۲۵۰ نماد برتر</option><option value="500" selected>۵۰۰ نماد برتر</option><option value="all">تمام نمادهای قابل دریافت</option></select></div>
- <div><label>حداقل امتیاز نمایش</label>
- <select id="minScore"><option value="0">همه نتایج</option><option value="50">۵۰ به بالا</option><option value="60" selected>۶۰ به بالا</option><option value="70">۷۰ به بالا</option></select></div>
-</div>
-<button id="scanBtn" onclick="scanMarket()">شروع اسکن بازار</button>
-<div class="progress"><i id="scanProgress"></i></div>
-<div id="scanStatus" class="note">آماده اسکن</div>
-<div id="scanResults"></div>
+<section class="panel">
+ <h2>نتایج اسکن</h2>
+ <div class="tablewrap"><table><thead><tr><th>ارز</th><th>قیمت</th><th>جهت</th><th>امتیاز</th><th>RSI</th><th>EMA 9/21</th><th>حد ضرر</th><th>هدف ۱</th><th>هدف ۲</th><th>هدف ۳</th><th>عملیات</th></tr></thead><tbody id="results"><tr><td colspan="11" class="muted">هنوز اسکن انجام نشده است.</td></tr></tbody></table></div>
 </section>
-
-<section class="card">
-<h2>🧠 تحلیل هوشمند چندتایم‌فریمی</h2>
-<p class="note">تأیید جهت با مقایسه روند ۵ دقیقه و ۱۵ دقیقه؛ این بررسی به‌تنهایی سیگنال قطعی نیست.</p>
-<button id="smartBtn" onclick="runSmartScanner()">تحلیل هوشمند ۲۰ نماد برتر</button>
-<div id="smartStatus" class="result">آماده تحلیل</div>
-<div id="smartResults"></div>
+<section class="grid">
+ <div class="panel"><h2>تحلیل نمودار BTC</h2><canvas id="btcChart"></canvas><p class="muted" id="btcInfo">برای دریافت نمودار، به‌روزرسانی BTC را بزنید.</p></div>
+ <div class="panel"><h2>ماشین‌حساب مدیریت ریسک</h2>
+  <div class="controls">
+   <div><label>سرمایه (USDT)</label><input id="capital" type="number" value="500" min="1"></div>
+   <div><label>ریسک هر معامله (%)</label><input id="riskPct" type="number" value="1" min=".1" max="10" step=".1"></div>
+   <div><label>اهرم</label><input id="leverage" type="number" value="3" min="1" max="125"></div>
+   <div><label>جهت</label><select id="riskSide"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
+   <div><label>قیمت ورود</label><input id="entry" type="number" placeholder="مثلاً 65000"></div>
+   <div><label>حد ضرر</label><input id="stop" type="number" placeholder="مثلاً 64500"></div>
+  </div>
+  <button style="width:100%;margin-top:10px" id="calcRisk">محاسبه حجم معامله</button>
+  <div id="riskResult" class="muted" style="margin-top:10px">اطلاعات ورود و حد ضرر را وارد کنید.</div>
+ </div>
 </section>
-
-<section class="card" id="riskCalculator">
-<h2>💰 مدیریت سرمایه و ریسک</h2>
-<div class="row">
- <div><label>سرمایه حساب (USDT)</label><input id="capital" type="number" value="500" min="0" step="any"></div>
- <div><label>ریسک هر معامله (%)</label><input id="riskPercent" type="number" value="1" min="0.1" max="5" step="0.1"></div>
-</div>
-<div class="row">
- <div><label>اهرم انتخابی</label><select id="leverage"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option><option>20</option></select></div>
- <div><label>جهت معامله</label><select id="tradeType"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
-</div>
-<label>نماد</label><input id="tradeSymbol" placeholder="BTCUSDT">
-<div class="row">
- <div><label>قیمت ورود</label><input id="entryPrice" type="number" step="any"></div>
- <div><label>حد ضرر</label><input id="stopPrice" type="number" step="any"></div>
-</div>
-<div class="row">
- <div><label>هدف اول</label><input id="tpOne" type="number" step="any"></div>
- <div><label>هدف دوم</label><input id="tpTwo" type="number" step="any"></div>
-</div>
-<label>هدف سوم</label><input id="tpThree" type="number" step="any">
-<button onclick="calculateRisk()">محاسبه حجم معامله</button>
-<div id="riskResult" class="result">اطلاعات معامله را وارد کن.</div>
+<section class="panel">
+ <h2>جزئیات سیگنال انتخاب‌شده</h2><div id="selectedSignal" class="muted">از جدول، یک سیگنال را انتخاب کنید.</div>
+ <div class="notice" style="margin-top:10px">این نسخه سیگنال و سطوح تحلیلی تولید می‌کند و سفارش واقعی ارسال نمی‌کند. اتصال TheTrueTrade هنوز فعال نشده است. برای امنیت، کلید API یا Secret را داخل این صفحه یا GitHub قرار ندهید.</div>
 </section>
-
-<section class="card">
-<h2>🎯 سیگنال انتخاب‌شده</h2>
-<div id="selectedSignal" class="result">هنوز سیگنالی انتخاب نشده است.</div>
-<div class="actions">
- <button class="secondary" onclick="fillRisk()">انتقال به مدیریت سرمایه</button>
- <button class="secondary" onclick="reviewTrade()">بررسی نیمه‌خودکار</button>
-</div>
+<section class="panel">
+ <h2>ژورنال معاملات</h2>
+ <div class="controls">
+  <div><label>نماد</label><input id="jSymbol" placeholder="BTCUSDT"></div>
+  <div><label>جهت</label><select id="jSide"><option>LONG</option><option>SHORT</option></select></div>
+  <div><label>قیمت ورود</label><input id="jEntry" type="number" placeholder="قیمت"></div>
+  <div><label>قیمت خروج</label><input id="jExit" type="number" placeholder="قیمت"></div>
+  <div><label>نتیجه (USDT)</label><input id="jPnl" type="number" placeholder="سود یا زیان"></div>
+  <div><label>یادداشت</label><input id="jNote" placeholder="توضیح اختیاری"></div>
+ </div>
+ <div class="row" style="margin-top:10px"><button id="saveJournal">ثبت در ژورنال</button><button class="secondary" id="exportCsv">خروجی CSV</button><button class="danger" id="clearJournal">پاک‌کردن ژورنال</button></div>
+ <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>تاریخ</th><th>نماد</th><th>جهت</th><th>ورود</th><th>خروج</th><th>نتیجه</th><th>یادداشت</th></tr></thead><tbody id="journalRows"></tbody></table></div>
 </section>
-
-<section class="card">
-<h2>🛡️ هشدارهای معاملاتی</h2>
-<div id="warnings" class="result">پس از انتخاب سیگنال، هشدارها نمایش داده می‌شوند.</div>
+<section class="panel">
+ <h2>چک‌لیست پیش از معامله</h2>
+ <label><input type="checkbox" class="check"> روند تایم‌فریم بالاتر بررسی شده است.</label>
+ <label><input type="checkbox" class="check"> نسبت سود به زیان حداقل ۱ به ۲ است.</label>
+ <label><input type="checkbox" class="check"> حد ضرر و اندازه موقعیت مشخص است.</label>
+ <label><input type="checkbox" class="check"> خبر مهم یا نوسان غیرعادی بررسی شده است.</label>
+ <label><input type="checkbox" class="check"> سفارش فقط پس از تأیید دستی ارسال می‌شود.</label>
+ <p class="muted">یادآوری: محاسبات این صفحه کارمزد، لغزش قیمت، فاندینگ و مارجین نگهداری را لحاظ نمی‌کند.</p>
 </section>
-
-<section class="card">
-<h2>📒 ژورنال معاملات</h2>
-<div class="row">
- <div><label>نماد</label><input id="jSymbol" placeholder="BTCUSDT"></div>
- <div><label>جهت</label><select id="jDirection"><option>LONG</option><option>SHORT</option></select></div>
-</div>
-<div class="row">
- <div><label>قیمت ورود</label><input id="jEntry" type="number" step="any"></div>
- <div><label>قیمت خروج</label><input id="jExit" type="number" step="any"></div>
-</div>
-<div class="row">
- <div><label>حجم دارایی</label><input id="jQty" type="number" step="any"></div>
- <div><label>کارمزد کل (USDT)</label><input id="jFee" type="number" value="0" min="0" step="any"></div>
-</div>
-<label>یادداشت</label><textarea id="jNotes" rows="2"></textarea>
-<button onclick="addJournal()">ثبت معامله بسته‌شده</button>
-<div class="grid">
- <div class="stat">تعداد معاملات<b id="jCount">۰</b></div>
- <div class="stat">سود خالص<b id="jNet">0.00</b></div>
- <div class="stat">درصد برد<b id="jWin">0%</b></div>
-</div>
-<div id="journalList"></div>
-<div class="actions">
- <button class="secondary" onclick="exportJournal()">خروجی CSV</button>
- <button class="danger" onclick="clearJournal()">پاک‌کردن ژورنال</button>
-</div>
-</section>
-
-<section class="card">
-<h2>✅ چک‌لیست پیش از معامله</h2>
-<label><input type="checkbox" class="check"> روند تایم‌فریم بالاتر بررسی شده است.</label>
-<label><input type="checkbox" class="check"> حمایت یا مقاومت معتبر مشخص است.</label>
-<label><input type="checkbox" class="check"> RSI و حجم معاملات بررسی شده‌اند.</label>
-<label><input type="checkbox" class="check"> حد ضرر پیش از ورود تعیین شده است.</label>
-<label><input type="checkbox" class="check"> نسبت سود به زیان حداقل ۲ است.</label>
-<button onclick="checkList()">ارزیابی شرایط معامله</button>
-<div id="checkResult" class="result">آماده بررسی</div>
-</section>
-
-<section class="card">
-<h2>🤖 حالت نیمه‌خودکار با تأیید دستی</h2>
-<label>پلتفرم معاملاتی موردنظر</label>
-<select id="platform"><option value="manual">ثبت دستی در صرافی</option><option value="truetrade">TrueTrade</option></select>
-<div id="executionReview" class="result">ابتدا یک سیگنال انتخاب کن.</div>
-<button onclick="reviewTrade()">بررسی و آماده‌سازی اطلاعات معامله</button>
-<p class="note">این نسخه سفارش واقعی ارسال نمی‌کند و به حساب صرافی وصل نیست. اتصال TrueTrade تا زمان شناسایی آدرس رسمی و مستندات API تأیید نشده است. هرگز کلید API یا رمز عبور را داخل این صفحه وارد نکن.</p>
-</section>
-
-<section class="card">
-<h2>⚙️ تنظیمات و آزمایش منابع داده</h2>
-<p class="note">منابع کندل: OKX، Bybit و Binance Futures. قیمت عمومی BTC در صورت دسترسی از CoinGecko و در غیر این صورت Binance دریافت می‌شود.</p>
-<button class="secondary" onclick="testConnections()">آزمایش اتصال منابع</button>
-<button class="danger" onclick="resetSettings()">بازگردانی تنظیمات پیش‌فرض</button>
-<div id="testResult" class="result">آماده آزمایش</div>
-</section>
-
-<footer>AI Trader | ابزار کمکی تحلیل و مدیریت ریسک<br>سیگنال‌ها تضمین‌کننده سود نیستند. معاملات اهرمی می‌توانند باعث از دست رفتن سرمایه شوند.</footer>
-
+<footer class="muted" style="text-align:center;padding:8px">AI Trader • ابزار تحلیل و مدیریت ریسک، نه توصیه مالی</footer>
+</main>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
 const API={okx:"https://www.okx.com",bybit:"https://api.bybit.com",binance:"https://fapi.binance.com"};
-let selected=null,scanData=[],btcChart=null,lastUniverse=[];
-const JOURNAL_KEY="aiTraderJournal_v3",SETTINGS_KEY="aiTraderSettings_v3";
-
-function setStatus(message){$("systemStatus").textContent=message}
-function updateTime(){$("updated").textContent=new Date().toLocaleTimeString("fa-IR")}
-function fmt(value,d=5){const n=Number(value);return Number.isFinite(n)?n.toLocaleString("en-US",{maximumFractionDigits:d}):"—"}
-function safeText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function normalizeSymbol(s){return String(s).replace("-USDT-SWAP","USDT").replace(/[-_]/g,"").toUpperCase()}
-function timeoutFetch(url,ms=12000){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
- return fetch(url,{signal:controller.signal,cache:"no-store"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).finally(()=>clearTimeout(timer));
+let stopRequested=false, scanBusy=false, lastSignals=[], chart=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function getJSON(url){
+ const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+ try{const res=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!res.ok)throw new Error("HTTP "+res.status);return await res.json();}
+ finally{clearTimeout(timer);}
 }
-function tfOKX(tf){return tf==="1h"?"1H":tf}
-function tfBybit(tf){return tf==="5m"?"5":tf==="15m"?"15":"60"}
-function tfBinance(tf){return tf}
-
-async function universeOKX(){
- const d=await timeoutFetch(API.okx+"/api/v5/market/tickers?instType=SWAP");
- if(d.code!=="0")throw Error("پاسخ نامعتبر OKX");
- return d.data.filter(x=>x.instId.endsWith("-USDT-SWAP")).map(x=>({symbol:x.instId,plain:normalizeSymbol(x.instId),volume:Number(x.volCcy24h)||0})).sort((a,b)=>b.volume-a.volume);
-}
-async function universeBybit(){
- const d=await timeoutFetch(API.bybit+"/v5/market/tickers?category=linear");
- if(d.retCode!==0)throw Error("پاسخ نامعتبر Bybit");
- return d.result.list.filter(x=>x.symbol.endsWith("USDT")&&x.contractType==="LinearPerpetual").map(x=>({symbol:x.symbol,plain:x.symbol,volume:Number(x.turnover24h)||0})).sort((a,b)=>b.volume-a.volume);
-}
-async function universeBinance(){
- const [info,tickers]=await Promise.all([timeoutFetch(API.binance+"/fapi/v1/exchangeInfo"),timeoutFetch(API.binance+"/fapi/v1/ticker/24hr")]);
- const vols=new Map(tickers.map(x=>[x.symbol,Number(x.quoteVolume)||0]));
- return info.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>({symbol:x.symbol,plain:x.symbol,volume:vols.get(x.symbol)||0})).sort((a,b)=>b.volume-a.volume);
-}
-async function getUniverse(){
- const primary=$("mainSource").value;
- const providers={okx:universeOKX,bybit:universeBybit,binance:universeBinance};
- const order=[primary,...["okx","bybit","binance"].filter(x=>x!==primary)];
- let errors=[];
- for(const name of order){try{const list=await providers[name]();if(list.length){$("source").textContent=name.toUpperCase()+" (فهرست)";return list.map(x=>({...x,universeSource:name}))}}catch(e){errors.push(name)}}
- throw Error("دریافت فهرست از همه منابع ناموفق بود: "+errors.join("، "));
-}
-async function candlesOKX(symbol,tf){
- const d=await timeoutFetch(API.okx+"/api/v5/market/candles?instId="+encodeURIComponent(symbol)+"&bar="+tfOKX(tf)+"&limit=100");
- if(d.code!=="0"||!d.data?.length)throw Error("OKX candles");
- return d.data.slice().reverse().map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>x.close>0);
-}
-async function candlesBybit(symbol,tf){
- const d=await timeoutFetch(API.bybit+"/v5/market/kline?category=linear&symbol="+normalizeSymbol(symbol)+"&interval="+tfBybit(tf)+"&limit=100");
- if(d.retCode!==0||!d.result?.list?.length)throw Error("Bybit candles");
- return d.result.list.slice().reverse().map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>x.close>0);
-}
-async function candlesBinance(symbol,tf){
- const d=await timeoutFetch(API.binance+"/fapi/v1/klines?symbol="+normalizeSymbol(symbol)+"&interval="+tfBinance(tf)+"&limit=100");
- if(!Array.isArray(d)||!d.length)throw Error("Binance candles");
- return d.map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]})).filter(x=>x.close>0);
-}
-async function getCandles(symbol,tf){
- const primary=$("mainSource").value,order=[primary,...["okx","bybit","binance"].filter(x=>x!==primary)];
- for(const name of order){try{
-  const data=name==="okx"?await candlesOKX(symbol,tf):name==="bybit"?await candlesBybit(symbol,tf):await candlesBinance(symbol,tf);
-  if(data.length<30)throw Error("کندل ناکافی");
-  return {data,source:name.toUpperCase()};
- }catch(e){}}
- throw Error("دریافت کندل ناموفق");
-}
-function ema(values,period){const k=2/(period+1);let out=[],v=values[0];out.push(v);for(let i=1;i<values.length;i++){v=values[i]*k+v*(1-k);out.push(v)}return out}
-function calcRsi(values,period=14){
- if(values.length<period+1)return 50;
- let gain=0,loss=0;for(let i=values.length-period;i<values.length;i++){const diff=values[i]-values[i-1];if(diff>0)gain+=diff;else loss-=diff}
- if(loss===0)return gain===0?50:100;return 100-100/(1+gain/loss);
-}
-function calcAtr(candles,period=14){
- const tr=[];for(let i=1;i<candles.length;i++){const c=candles[i],p=candles[i-1];tr.push(Math.max(c.high-c.low,Math.abs(c.high-p.close),Math.abs(c.low-p.close)))}
- const last=tr.slice(-period);return last.reduce((a,b)=>a+b,0)/(last.length||1);
-}
-function analyze(candles){
- const closes=candles.map(x=>x.close),e9=ema(closes,9),e21=ema(closes,21),r=calcRsi(closes),a=calcAtr(candles),price=closes.at(-1);
- const vols=candles.slice(-21,-1).map(x=>x.volume),avg=vols.reduce((s,v)=>s+v,0)/(vols.length||1),vr=candles.at(-1).volume/(avg||1);
- const trend=e9.at(-1)>e21.at(-1)?"LONG":"SHORT";
- let score=30;
- if(trend==="LONG"&&r>=50&&r<=70)score+=25;
- if(trend==="SHORT"&&r>=30&&r<=50)score+=25;
- if(vr>1.2)score+=15;
- if(price>0&&Math.abs(e9.at(-1)-e21.at(-1))/price>0.001)score+=15;
- if(r>75||r<25)score-=15;
- score=Math.max(0,Math.min(100,score));
- const direction=score>=55?trend:"WAIT";
- const sl=direction==="LONG"?price-a*1.5:direction==="SHORT"?price+a*1.5:null;
- const tp1=direction==="LONG"?price+a*1.5:direction==="SHORT"?price-a*1.5:null;
- const tp2=direction==="LONG"?price+a*2.5:direction==="SHORT"?price-a*2.5:null;
- const tp3=direction==="LONG"?price+a*3.5:direction==="SHORT"?price-a*3.5:null;
- return {direction,score,rsi:r,atr:a,price,sl,tp1,tp2,tp3,volumeRatio:vr,ema9:e9.at(-1),ema21:e21.at(-1)};
-}
-function renderSignal(x,button=true){
- const cls=x.direction==="LONG"?"long":x.direction==="SHORT"?"short":"wait";
- const symbol=safeText(x.symbol);
- return `<div class="result">
- <div style="display:flex;justify-content:space-between;gap:8px"><b>${symbol}</b><b class="${cls}">${safeText(x.direction)}</b></div>
- امتیاز: ${fmt(x.score,0)}/100 | RSI: ${fmt(x.rsi,2)} | نسبت حجم: ${fmt(x.volumeRatio,2)}x
- <hr>قیمت: ${fmt(x.price)}<br>حد ضرر: ${fmt(x.sl)}<br>هدف ۱: ${fmt(x.tp1)}<br>هدف ۲: ${fmt(x.tp2)}<br>هدف ۳: ${fmt(x.tp3)}<br>
- <span class="note">منبع کندل: ${safeText(x.source||"—")}</span>
- ${button?`<button class="secondary" onclick="chooseSignal('${symbol}')">انتخاب این سیگنال</button>`:""}
- </div>`;
-}
-async function scanMarket(){
- const btn=$("scanBtn");btn.disabled=true;scanData=[];$("scanResults").innerHTML="";$("scanProgress").style.width="0%";
- $("scanStatus").textContent="دریافت فهرست قراردادها...";setStatus("در حال دریافت فهرست بازار");
+function tfToOKX(tf){return tf==="1h"?"1H":tf;}
+function tfToBybit(tf){return tf==="1h"?"60":tf.replace("m","");}
+function fmt(n){return Number.isFinite(Number(n))?Number(n).toLocaleString("en-US",{maximumFractionDigits:8}):"—";}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function getBTC(){
+ const s=$("source").value;let price=null,closes=[];
  try{
-  const universe=await getUniverse();lastUniverse=universe;$("universeCount").textContent=universe.length;
-  const mode=$("scanLimit").value,limit=mode==="all"?universe.length:Number(mode),items=universe.slice(0,limit),tf=$("scanTf").value;
-  $("scanStatus").textContent="نمادهای انتخاب‌شده: "+items.length+"؛ تحلیل آغاز شد.";
-  let next=0,done=0,success=0;const workers=Array.from({length:5},async()=>{
-   while(next<items.length){const item=items[next++];try{const got=await getCandles(item.symbol,tf),a=analyze(got.data);scanData.push({symbol:item.plain,...a,source:got.source});success++}catch(e){}
-    done++;$("scanProgress").style.width=(done/items.length*100)+"%";$("scanStatus").textContent="بررسی "+done+" از "+items.length+" | داده موفق: "+success;
-   }
-  });
-  await Promise.all(workers);scanData.sort((a,b)=>b.score-a.score);
-  const min=Number($("minScore").value),visible=scanData.filter(x=>x.score>=min);
-  $("scanResults").innerHTML=visible.length?visible.slice(0,100).map(x=>renderSignal(x)).join(""):"نتیجه‌ای با این حداقل امتیاز پیدا نشد؛ حداقل امتیاز را کمتر کن یا اتصال را بررسی کن.";
-  $("connection").textContent=success?"داده دریافت شد":"ناموفق";$("source").textContent=scanData[0]?.source||$("source").textContent;
-  $("scanStatus").textContent="اسکن تمام شد؛ "+done+" نماد بررسی شد و "+success+" نماد داده معتبر داشت.";
-  setStatus("اسکن بازار تکمیل شد.");if(scanData[0])updateWarnings(scanData[0]);
- }catch(e){$("scanStatus").textContent="خطا: "+e.message;$("connection").textContent="خطا";setStatus("خطا در اسکن بازار")}
- finally{btn.disabled=false;updateTime()}
-}
-window.chooseSignal=function(symbol){
- selected=scanData.find(x=>x.symbol===symbol);if(!selected)return;
- $("selectedSignal").innerHTML=renderSignal(selected,false);
- $("tradeSymbol").value=selected.symbol;$("tradeType").value=selected.direction==="SHORT"?"SHORT":"LONG";
- $("entryPrice").value=selected.price;$("stopPrice").value=selected.sl??"";
- $("tpOne").value=selected.tp1??"";$("tpTwo").value=selected.tp2??"";$("tpThree").value=selected.tp3??"";
- $("executionReview").textContent="سیگنال انتخاب شد؛ برای بررسی جزئیات دکمه آماده‌سازی را بزن.";
- updateWarnings(selected);$("riskResult").textContent="سیگنال منتقل شد؛ حجم معامله را محاسبه کن.";
-};
-function fillRisk(){if(!selected){alert("ابتدا یک سیگنال انتخاب کن.");return}$("riskCalculator").scrollIntoView({behavior:"smooth"});calculateRisk()}
-function calculateRisk(){
- const capital=Number($("capital").value),risk=Number($("riskPercent").value),lev=Number($("leverage").value),entry=Number($("entryPrice").value),stop=Number($("stopPrice").value),type=$("tradeType").value;
- if(!(capital>0&&risk>0&&risk<=5&&lev>0&&entry>0&&stop>0&&entry!==stop)){$("riskResult").textContent="مقادیر معتبر وارد کن. برای کنترل ریسک، درصد ریسک در این ابزار حداکثر ۵٪ است.";return}
- if((type==="LONG"&&stop>=entry)||(type==="SHORT"&&stop<=entry)){$("riskResult").textContent="حد ضرر با جهت معامله سازگار نیست.";return}
- const riskMoney=capital*risk/100,distance=Math.abs(entry-stop),qty=riskMoney/distance,notional=qty*entry,margin=notional/lev,lossPct=distance/entry*100;
- const targets=[Number($("tpOne").value),Number($("tpTwo").value),Number($("tpThree").value)].filter(x=>x>0);
- const rr=targets.map(x=>Math.abs(x-entry)/distance);
- $("riskResult").innerHTML=`ریسک نقدی مجاز: <b>${fmt(riskMoney,2)} USDT</b><br>فاصله حد ضرر: ${fmt(lossPct,3)}%<br>حجم تقریبی دارایی: <b>${fmt(qty,6)}</b><br>ارزش اسمی پوزیشن: ${fmt(notional,2)} USDT<br>مارجین تقریبی با اهرم ${lev}x: ${fmt(margin,2)} USDT<br>نسبت سود به زیان اهداف: ${rr.map((v,i)=>"هدف "+(i+1)+": "+fmt(v,2)).join(" | ")||"هدف ثبت نشده"}<hr><span class="note">این محاسبه تخمینی است؛ کارمزد، اسلیپیج، فاندینگ، مارجین نگهداری، حداقل حجم و قواعد صرافی لحاظ نشده‌اند. اهرم، زیان ناشی از حرکت قیمت را کم نمی‌کند.</span>`;
-}
-function updateWarnings(x){
- const w=[];if(x.rsi>70)w.push("RSI بالاست؛ احتمال اشباع خرید وجود دارد.");if(x.rsi<30)w.push("RSI پایین است؛ احتمال اشباع فروش وجود دارد.");
- if(x.volumeRatio<0.7)w.push("حجم کندل اخیر از میانگین کمتر است.");if(x.score<60)w.push("امتیاز سیگنال پایین است.");
- if(x.direction==="WAIT")w.push("جهت روشن نیست؛ از تبدیل WAIT به معامله خودداری کن.");
- w.push("روند BTC، همبستگی نماد، فاندینگ و عمق دفتر سفارش جداگانه بررسی نشده‌اند.");
- w.push("قبل از هر ورود، حد ضرر و اندازه پوزیشن را کنترل کن.");
- $("warnings").innerHTML=w.map(s=>"• "+safeText(s)).join("<br>");
-}
-async function runSmartScanner(){
- const btn=$("smartBtn");btn.disabled=true;$("smartResults").innerHTML="";$("smartStatus").textContent="در حال دریافت نمادها...";
- try{
-  const list=(scanData.length?scanData.slice(0,20).map(x=>({symbol:x.symbol})): (await getUniverse()).slice(0,20));
-  const results=[];let done=0;
-  for(const item of list){try{
-   const [a,b]=await Promise.all([getCandles(item.symbol,"5m"),getCandles(item.symbol,"15m")]);
-   const x=analyze(a.data),y=analyze(b.data);let direction="WAIT";
-   if(x.direction===y.direction&&x.direction!=="WAIT")direction=x.direction;
-   results.push({symbol:normalizeSymbol(item.symbol),direction,score:Math.round((x.score+y.score)/2),rsi:x.rsi,price:x.price,sl:x.sl,tp1:x.tp1,tp2:x.tp2,tp3:x.tp3,volumeRatio:x.volumeRatio,source:a.source+"/"+b.source});
-  }catch(e){}done++;$("smartStatus").textContent="بررسی "+done+" از "+list.length}
-  results.sort((a,b)=>b.score-a.score);$("smartResults").innerHTML=results.length?results.map(x=>renderSignal(x,false)).join(""):"تحلیل چندتایم‌فریمی ناموفق بود.";
-  $("smartStatus").textContent="تحلیل پایان یافت؛ "+results.length+" نتیجه معتبر.";
- }catch(e){$("smartStatus").textContent="خطا: "+e.message}
- finally{btn.disabled=false}
-}
-function getTrades(){try{const x=JSON.parse(localStorage.getItem(JOURNAL_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
-function saveTrades(t){try{localStorage.setItem(JOURNAL_KEY,JSON.stringify(t));return true}catch(e){alert("ذخیره‌سازی در مرورگر انجام نشد؛ فضای ذخیره‌سازی را بررسی کن.");return false}}
-function addJournal(){
- const symbol=$("jSymbol").value.trim().toUpperCase(),direction=$("jDirection").value,entry=Number($("jEntry").value),exit=Number($("jExit").value),qty=Number($("jQty").value),fee=Number($("jFee").value||0);
- if(!symbol||!(entry>0&&exit>0&&qty>0&&fee>=0)){alert("نماد، ورود، خروج، حجم و کارمزد را درست وارد کن.");return}
- const pnl=(direction==="LONG"?exit-entry:entry-exit)*qty-fee,trades=getTrades();
- trades.push({symbol,direction,entry,exit,qty,fee,pnl,notes:$("jNotes").value,date:new Date().toLocaleString("fa-IR")});
- if(saveTrades(trades)){renderJournal();["jSymbol","jEntry","jExit","jQty","jNotes"].forEach(id=>$(id).value="");$("jFee").value="0"}
-}
-function renderJournal(){
- const t=getTrades(),net=t.reduce((s,x)=>s+Number(x.pnl||0),0),wins=t.filter(x=>Number(x.pnl)>0).length;
- $("jCount").textContent=t.length;$("jNet").textContent=fmt(net,2);$("jNet").className=net>=0?"good":"bad";$("jWin").textContent=t.length?fmt(wins/t.length*100,1)+"%":"0%";
- $("journalList").innerHTML=t.length?t.slice().reverse().map(x=>`<div class="result"><b>${safeText(x.symbol)}</b> | ${safeText(x.direction)}<br>ورود: ${fmt(x.entry)} | خروج: ${fmt(x.exit)}<br>حجم: ${fmt(x.qty)} | کارمزد: ${fmt(x.fee,3)}<br><b class="${x.pnl>=0?"good":"bad"}">${fmt(x.pnl,2)} USDT</b><br><span class="note">${safeText(x.date)} ${safeText(x.notes||"")}</span></div>`).join(""):"هنوز معامله‌ای ثبت نشده است.";
-}
-function exportJournal(){
- const t=getTrades();if(!t.length){alert("ژورنال خالی است.");return}
- const rows=[["Symbol","Direction","Entry","Exit","Qty","Fee","PnL","Date","Notes"],...t.map(x=>[x.symbol,x.direction,x.entry,x.exit,x.qty,x.fee,x.pnl,x.date,x.notes||""])];
- const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
- const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="AI-Trader-Journal.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-function clearJournal(){if(confirm("تمام معاملات ژورنال برای همیشه از این مرورگر پاک شوند؟")){localStorage.removeItem(JOURNAL_KEY);renderJournal()}}
-function checkList(){const c=[...document.querySelectorAll(".check")],n=c.filter(x=>x.checked).length;$("checkResult").innerHTML="امتیاز آمادگی: <b>"+n+" از ۵</b><br>"+(n===5?"همه موارد علامت‌گذاری شده‌اند؛ باز هم ریسک را بررسی کن.":"موارد بررسی‌نشده: "+(5-n))}
-function reviewTrade(){
- if(!selected){$("executionReview").textContent="ابتدا از اسکنر یک سیگنال انتخاب کن.";return}
- const p=$("platform").value;
- $("executionReview").innerHTML=`نماد: <b>${safeText(selected.symbol)}</b><br>جهت: <b class="${selected.direction==="LONG"?"long":selected.direction==="SHORT"?"short":"wait"}">${selected.direction}</b><br>ورود مرجع: ${fmt(selected.price)}<br>حد ضرر: ${fmt(selected.sl)}<br>هدف‌ها: ${fmt(selected.tp1)} / ${fmt(selected.tp2)} / ${fmt(selected.tp3)}<br>امتیاز: ${selected.score}/100<hr>پلتفرم انتخابی: ${p==="truetrade"?"TrueTrade (اتصال تأیید نشده)":"ثبت دستی"}<br><b class="wait">این فقط برگه بررسی است؛ هیچ سفارشی ارسال نمی‌شود.</b><br>پس از محاسبه حجم، جزئیات را در پلتفرم خودت دستی کنترل کن.`;
-}
-async function refreshPrice(){
- $("btcPrice").textContent="در حال دریافت...";
- try{
-  const [ticker,klines]=await Promise.all([timeoutFetch(API.binance+"/fapi/v1/ticker/24hr?symbol=BTCUSDT"),timeoutFetch(API.binance+"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=24")]);
-  $("btcPrice").textContent="$"+fmt(ticker.lastPrice,2);$("btcChange").textContent=fmt(ticker.priceChangePercent,2)+"%";$("btcChange").className=Number(ticker.priceChangePercent)>=0?"good":"bad";$("btcSource").textContent="Binance Futures";
-  drawChart(klines.map(x=>({t:new Date(+x[0]).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}),p:+x[4]})));
+  if(s==="okx"){let j=await getJSON(API.okx+"/api/v5/market/ticker?instId=BTC-USDT-SWAP");price=Number(j.data?.[0]?.last);
+   let k=await getJSON(API.okx+"/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1H&limit=60");closes=(k.data||[]).slice().reverse().map(x=>Number(x[4]));}
+  else if(s==="bybit"){let j=await getJSON(API.bybit+"/v5/market/tickers?category=linear&symbol=BTCUSDT");price=Number(j.result?.list?.[0]?.lastPrice);
+   let k=await getJSON(API.bybit+"/v5/market/kline?category=linear&symbol=BTCUSDT&interval=60&limit=60");closes=(k.result?.list||[]).slice().reverse().map(x=>Number(x[4]));}
+  else{let j=await getJSON(API.binance+"/fapi/v1/ticker/price?symbol=BTCUSDT");price=Number(j.price);
+   let k=await getJSON(API.binance+"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=60");closes=k.map(x=>Number(x[4]));}
+  if(!Number.isFinite(price))throw new Error("قیمت دریافت نشد");
  }catch(e){
-  try{const d=await timeoutFetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");$("btcPrice").textContent="$"+fmt(d.bitcoin.usd,2);$("btcChange").textContent=fmt(d.bitcoin.usd_24h_change,2)+"%";$("btcSource").textContent="CoinGecko";drawChart([{t:"اکنون",p:d.bitcoin.usd}])}
-  catch(e2){$("btcPrice").textContent="دریافت قیمت ناموفق";$("btcSource").textContent="قطع اتصال"}
+  if(s!=="binance"){try{let j=await getJSON(API.binance+"/fapi/v1/ticker/price?symbol=BTCUSDT");price=Number(j.price);
+   let k=await getJSON(API.binance+"/fapi/v1/klines?symbol=BTCUSDT&interval=1h&limit=60");closes=k.map(x=>Number(x[4]));}catch(e2){throw e;}}
+  else throw e;
  }
- updateTime();
+ $("btcPrice").textContent=fmt(price);$("btcInfo").textContent="قیمت لحظه‌ای: "+fmt(price)+" USDT • نمودار یک‌ساعته";
+ if(closes.length){if(chart)chart.destroy();chart=new Chart($("btcChart"),{type:"line",data:{labels:closes.map((_,i)=>i+1),datasets:[{label:"BTC / USDT",data:closes,borderColor:"#65a8ff",backgroundColor:"rgba(101,168,255,.12)",fill:true,tension:.25,pointRadius:0}]},options:{responsive:true,plugins:{legend:{labels:{color:"#e8eef8"}}},scales:{x:{ticks:{display:false},grid:{color:"#263750"}},y:{ticks:{color:"#9aabc2"},grid:{color:"#263750"}}}}});}
 }
-function drawChart(points){
- if(!window.Chart)return;const ctx=$("btcChart").getContext("2d");if(btcChart)btcChart.destroy();
- btcChart=new Chart(ctx,{type:"line",data:{labels:points.map(x=>x.t),datasets:[{label:"BTC / USD",data:points.map(x=>x.p),borderColor:"#35d6a0",backgroundColor:"rgba(53,214,160,.12)",fill:true,tension:.25,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#fff"}}},scales:{x:{ticks:{color:"#fff",maxTicksLimit:6}},y:{ticks:{color:"#fff"}}}}});
+function ema(values,period){let k=2/(period+1),out=[];values.forEach((v,i)=>out.push(i===0?v:v*k+out[i-1]*(1-k)));return out;}
+function rsi(values,period=14){if(values.length<=period)return 50;let gains=0,loss=0;for(let i=values.length-period;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)gains+=d;else loss-=d;}if(loss===0)return 100;return 100-100/(1+gains/loss);}
+function atr(candles,period=14){let trs=[];for(let i=1;i<candles.length;i++){let c=candles[i],p=candles[i-1];trs.push(Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c)));}let a=trs.slice(-period);return a.reduce((x,y)=>x+y,0)/(a.length||1);}
+function analyze(candles){
+ if(candles.length<30)return null;
+ let closes=candles.map(x=>x.c),e9=ema(closes,9),e21=ema(closes,21),last=closes[closes.length-1],r=rsi(closes),a=atr(candles),vols=candles.slice(-20).map(x=>x.v),avg=vols.reduce((x,y)=>x+y,0)/vols.length,volOk=candles[candles.length-1].v>avg;
+ let long=e9[e9.length-1]>e21[e21.length-1],trendStrength=Math.abs(e9[e9.length-1]-e21[e21.length-1])/last;
+ let score=45+Math.min(18,trendStrength*15000)+(volOk?10:0);
+ if(long&&r>=50&&r<=68)score+=17;
+ else if(!long&&r>=32&&r<=50)score+=17;
+ else if((long&&r>68)||(!long&&r<32))score-=15;
+ score=Math.max(0,Math.min(99,Math.round(score)));
+ let side="WAIT";
+ if(score>=55&&long&&r>=48&&r<=70)side="LONG";
+ if(score>=55&&!long&&r>=30&&r<=52)side="SHORT";
+ let stop=side==="LONG"?last-a*1.5:side==="SHORT"?last+a*1.5:null;
+ let risk=side==="LONG"?last-stop:side==="SHORT"?stop-last:null;
+ return {price:last,side,score,rsi:r,e9:e9[e9.length-1],e21:e21[e21.length-1],atr:a,sl:stop,tp1:side==="LONG"?last+risk:side==="SHORT"?last-risk:null,tp2:side==="LONG"?last+risk*2:side==="SHORT"?last-risk*2:null,tp3:side==="LONG"?last+risk*3:side==="SHORT"?last-risk*3:null};
 }
-async function testConnections(){
- $("testResult").textContent="در حال آزمایش...";
- const checks=[["OKX",API.okx+"/api/v5/public/time"],["Bybit",API.bybit+"/v5/market/time"],["Binance Futures",API.binance+"/fapi/v1/ping"]];
- const out=await Promise.all(checks.map(async([n,u])=>{try{await timeoutFetch(u,8000);return n+": متصل"}catch(e){return n+": ناموفق (ممکن است محدودیت شبکه/CORS باشد)"}}));
- $("testResult").innerHTML=out.map(s=>safeText(s)).join("<br>");
+async function getMarkets(source){
+ if(source==="binance"){
+  let [ex,ticks]=await Promise.all([getJSON(API.binance+"/fapi/v1/exchangeInfo"),getJSON(API.binance+"/fapi/v1/ticker/24hr")]);
+  let map=new Map(ticks.map(t=>[t.symbol,t]));
+  return ex.symbols.filter(x=>x.status==="TRADING"&&x.contractType==="PERPETUAL"&&x.quoteAsset==="USDT").map(x=>({symbol:x.symbol,volume:Number(map.get(x.symbol)?.quoteVolume||0)})).filter(x=>x.volume>=Number($("minVolume").value)).sort((a,b)=>b.volume-a.volume);
+ }
+ if(source==="bybit"){
+  let [inst,ticks]=await Promise.all([getJSON(API.bybit+"/v5/market/instruments-info?category=linear&limit=1000"),getJSON(API.bybit+"/v5/market/tickers?category=linear")]);
+  let map=new Map((ticks.result?.list||[]).map(t=>[t.symbol,t]));
+  return (inst.result?.list||[]).filter(x=>x.status==="Trading"&&x.contractType==="LinearPerpetual"&&x.quoteCoin==="USDT").map(x=>({symbol:x.symbol,volume:Number(map.get(x.symbol)?.turnover24h||0)})).filter(x=>x.volume>=Number($("minVolume").value)).sort((a,b)=>b.volume-a.volume);
+ }
+ let [inst,ticks]=await Promise.all([getJSON(API.okx+"/api/v5/public/instruments?instType=SWAP"),getJSON(API.okx+"/api/v5/market/tickers?instType=SWAP")]);
+ let map=new Map((ticks.data||[]).map(t=>[t.instId,t]));
+ return (inst.data||[]).filter(x=>x.state==="live"&&x.settleCcy==="USDT"&&x.instId.endsWith("-USDT-SWAP")).map(x=>({symbol:x.instId,volume:Number(map.get(x.instId)?.volCcy24h||0)*Number(map.get(x.instId)?.last||0)})).filter(x=>x.volume>=Number($("minVolume").value)).sort((a,b)=>b.volume-a.volume);
 }
-function saveSettings(){
- const s={capital:$("capital").value,riskPercent:$("riskPercent").value,leverage:$("leverage").value,scanTf:$("scanTf").value,scanLimit:$("scanLimit").value,mainSource:$("mainSource").value,minScore:$("minScore").value};
- try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}catch(e){}
+async function getCandles(source,symbol,tf){
+ if(source==="binance"){let a=await getJSON(API.binance+"/fapi/v1/klines?symbol="+encodeURIComponent(symbol)+"&interval="+tf+"&limit=100");return a.map(x=>({h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));}
+ if(source==="bybit"){let a=await getJSON(API.bybit+"/v5/market/kline?category=linear&symbol="+encodeURIComponent(symbol)+"&interval="+tfToBybit(tf)+"&limit=100");return (a.result?.list||[]).slice().reverse().map(x=>({h:+x[3],l:+x[4],c:+x[2],v:+x[6]}));}
+ let a=await getJSON(API.okx+"/api/v5/market/candles?instId="+encodeURIComponent(symbol)+"&bar="+tfToOKX(tf)+"&limit=100");
+ return (a.data||[]).slice().reverse().map(x=>({h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
 }
-function loadSettings(){
- try{const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");for(const [k,v] of Object.entries(s)){if($(k))$(k).value=v}}catch(e){}
+async function workerPool(items,limit,fn){
+ let index=0;const workers=Array.from({length:limit},async()=>{while(index<items.length&&!stopRequested){let i=index++;try{await fn(items[i],i);}catch(e){} }});await Promise.all(workers);
 }
-function resetSettings(){
- if(!confirm("تنظیمات اسکن و مدیریت ریسک به حالت پیش‌فرض برگردد؟ ژورنال پاک نمی‌شود."))return;
- localStorage.removeItem(SETTINGS_KEY);$("capital").value=500;$("riskPercent").value=1;$("leverage").value=3;$("scanTf").value="5m";$("scanLimit").value="500";$("mainSource").value="okx";$("minScore").value="60";
+function renderResults(list){
+ const body=$("results");if(!list.length){body.innerHTML='<tr><td colspan="11">سیگنال واجد شرایطی پیدا نشد.</td></tr>';return;}
+ body.innerHTML=list.slice(0,150).map((x,i)=>`<tr><td>${safe(x.symbol)}</td><td>${fmt(x.price)}</td><td class="signal ${x.side.toLowerCase()}">${x.side}</td><td>${x.score}</td><td>${x.rsi.toFixed(1)}</td><td>${x.e9>x.e21?"صعودی":"نزولی"}</td><td>${fmt(x.sl)}</td><td>${fmt(x.tp1)}</td><td>${fmt(x.tp2)}</td><td>${fmt(x.tp3)}</td><td><button class="secondary" data-pick="${i}" style="padding:6px 9px">انتخاب</button></td></tr>`).join("");
+ body.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>selectSignal(list[Number(b.dataset.pick)])));
 }
-["capital","riskPercent","leverage","scanTf","scanLimit","mainSource","minScore"].forEach(id=>$(id).addEventListener("change",saveSettings));
-loadSettings();renderJournal();refreshPrice();setInterval(refreshPrice,60000);
+function selectSignal(x){
+ $("selectedSignal").innerHTML=`<b>${safe(x.symbol)} — <span class="${x.side.toLowerCase()}">${x.side}</span></b><br>امتیاز: ${x.score} از ۱۰۰ | RSI: ${x.rsi.toFixed(1)}<br>ورود مرجع: ${fmt(x.price)}<br>حد ضرر: ${fmt(x.sl)}<br>اهداف: ${fmt(x.tp1)} / ${fmt(x.tp2)} / ${fmt(x.tp3)}<br><p class="muted">این سطوح صرفاً محاسبات تحلیلی هستند و تضمین اجرا یا سود نیستند.</p>`;
+ $("jSymbol").value=x.symbol.replace("-","");$("jSide").value=x.side==="SHORT"?"SHORT":"LONG";$("jEntry").value=x.price;
+ $("riskSide").value=x.side==="SHORT"?"SHORT":"LONG";$("entry").value=x.price;$("stop").value=x.sl||"";
+}
+async function runScan(){
+ if(scanBusy)return;scanBusy=true;stopRequested=false;$("scanBtn").disabled=true;$("stopBtn").disabled=false;
+ const source=$("source").value,tf=$("timeframe").value,minScore=Number($("minScore").value);$("sourceStatus").textContent=source.toUpperCase();
+ $("results").innerHTML='<tr><td colspan="11">در حال دریافت فهرست قراردادها…</td></tr>';
+ try{
+  let markets=await getMarkets(source),limit=$("scanLimit").value;if(limit!=="all")markets=markets.slice(0,Number(limit));
+  if(!markets.length)throw new Error("قرارداد واجد شرایط پیدا نشد؛ حداقل حجم را کمتر کنید.");
+  let done=0,found=[];$("progressText").textContent="فهرست "+markets.length+" قرارداد آماده شد.";
+  await workerPool(markets,4,async(m)=>{
+   if(stopRequested)return;
+   let candles=await getCandles(source,m.symbol,tf),a=analyze(candles);
+   if(a&&a.side!=="WAIT"&&a.score>=minScore)found.push({...a,symbol:m.symbol,volume:m.volume});
+   done++;$("scannedCount").textContent=done;$("signalCount").textContent=found.length;
+   $("progressBar").style.width=(done/markets.length*100)+"%";$("progressText").textContent=`بررسی ${done} از ${markets.length} قرارداد`;
+  });
+  found.sort((a,b)=>b.score-a.score);lastSignals=found;renderResults(found);
+  $("progressText").textContent=stopRequested?`اسکن متوقف شد؛ ${done} قرارداد بررسی شد.`:`پایان اسکن؛ ${done} قرارداد بررسی شد.`;
+ }catch(e){$("results").innerHTML=`<tr><td colspan="11" class="bad">${safe(e.message||"خطا در دریافت اطلاعات بازار")}</td></tr>`;$("progressText").textContent="خطا: "+(e.message||"دریافت اطلاعات ناموفق بود");}
+ finally{scanBusy=false;$("scanBtn").disabled=false;$("stopBtn").disabled=true;}
+}
+function calcRisk(){
+ let capital=Number($("capital").value),pct=Number($("riskPct").value),lev=Number($("leverage").value),entry=Number($("entry").value),sl=Number($("stop").value),side=$("riskSide").value;
+ if(!(capital>0&&pct>0&&pct<=10&&lev>=1&&entry>0&&sl>0)){ $("riskResult").textContent="همه مقادیر را درست وارد کنید.";return;}
+ if((side==="LONG"&&sl>=entry)||(side==="SHORT"&&sl<=entry)){$("riskResult").textContent="حد ضرر برای جهت انتخاب‌شده در سمت اشتباه قرار دارد.";return;}
+ let riskCash=capital*pct/100,distance=Math.abs(entry-sl),qty=riskCash/distance,notional=qty*entry,margin=notional/lev;
+ $("riskResult").innerHTML=`ریسک نقدی: <b>${fmt(riskCash)} USDT</b><br>حجم موقعیت: <b>${fmt(qty)} واحد</b><br>ارزش اسمی: <b>${fmt(notional)} USDT</b><br>مارجین تقریبی با اهرم ${lev}×: <b>${fmt(margin)} USDT</b><br><span class="warn">کارمزد، لغزش، فاندینگ و مارجین نگهداری محاسبه نشده‌اند.</span>`;
+}
+function getJournal(){try{return JSON.parse(localStorage.getItem("aiTraderJournal_v4")||"[]");}catch(e){return [];}}
+function saveJournalData(a){localStorage.setItem("aiTraderJournal_v4",JSON.stringify(a));}
+function renderJournal(){
+ let a=getJournal();$("journalRows").innerHTML=a.length?a.map(x=>`<tr><td>${safe(x.date)}</td><td>${safe(x.symbol)}</td><td>${safe(x.side)}</td><td>${safe(x.entry)}</td><td>${safe(x.exit)}</td><td class="${Number(x.pnl)>=0?"good":"bad"}">${safe(x.pnl)}</td><td>${safe(x.note)}</td></tr>`).join(""):'<tr><td colspan="7" class="muted">ژورنال خالی است.</td></tr>';
+}
+$("scanBtn").addEventListener("click",runScan);$("stopBtn").addEventListener("click",()=>{stopRequested=true;$("progressText").textContent="درخواست توقف ثبت شد…";});
+$("btcBtn").addEventListener("click",async()=>{try{await getBTC();}catch(e){$("btcInfo").textContent="خطا در دریافت قیمت BTC: "+e.message;}});
+$("calcRisk").addEventListener("click",calcRisk);
+$("saveJournal").addEventListener("click",()=>{
+ let x={date:new Date().toLocaleString("fa-IR"),symbol:$("jSymbol").value.trim(),side:$("jSide").value,entry:$("jEntry").value,exit:$("jExit").value,pnl:$("jPnl").value,note:$("jNote").value};
+ if(!x.symbol){alert("نماد را وارد کنید.");return;}let a=getJournal();a.unshift(x);saveJournalData(a);renderJournal();["jSymbol","jEntry","jExit","jPnl","jNote"].forEach(id=>$(id).value="");
+});
+$("clearJournal").addEventListener("click",()=>{if(confirm("تمام سوابق ژورنال پاک شود؟")){saveJournalData([]);renderJournal();}});
+$("exportCsv").addEventListener("click",()=>{
+ let a=getJournal();if(!a.length){alert("ژورنال خالی است.");return;}
+ let rows=[["Date","Symbol","Side","Entry","Exit","PnL_USDT","Note"],...a.map(x=>[x.date,x.symbol,x.side,x.entry,x.exit,x.pnl,x.note])];
+ let csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ let blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="AI-Trader-Journal.csv";link.click();URL.revokeObjectURL(url);
+});
+renderJournal();getBTC().catch(e=>{$("btcInfo").textContent="قیمت BTC هنوز دریافت نشده؛ دکمه به‌روزرسانی را بزنید.";});
 </script>
 </body>
 </html>
