@@ -313,5 +313,52 @@ $("exportCsv").addEventListener("click",()=>{
 });
 renderJournal();getBTC().catch(e=>{$("btcInfo").textContent="قیمت BTC هنوز دریافت نشده؛ دکمه به‌روزرسانی را بزنید.";});
 </script>
+ <section id="worker-connect" style="background:#172338;color:white;padding:16px;margin:15px;border-radius:12px;font-family:Arial">
+  <h3>اتصال به TheTrueTrade</h3>
+  <input id="workerToken" type="password" placeholder="AI Trader Token"
+    style="width:100%;padding:12px;margin:8px 0;box-sizing:border-box">
+  <button onclick="testWorkerConnection()"
+    style="width:100%;padding:13px;background:#16a085;color:white;border:0;border-radius:8px">
+    آزمایش اتصال
+  </button>
+  <p id="workerStatus">وضعیت: قطع</p>
+</section>
+
+<script>
+const WORKER_URL = "https://square-art-b16d.sena-for-you.workers.dev";
+
+document.getElementById("workerToken").value =
+  localStorage.getItem("aiTraderWorkerToken") || "";
+
+async function testWorkerConnection() {
+  const token = document.getElementById("workerToken").value.trim();
+  const status = document.getElementById("workerStatus");
+
+  if (!token) {
+    status.textContent = "ابتدا توکن را وارد کن.";
+    return;
+  }
+
+  status.textContent = "در حال آزمایش اتصال...";
+
+  try {
+    const response = await fetch(WORKER_URL + "/api/profile", {
+      method: "GET",
+      headers: { "X-AI-Token": token }
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      localStorage.setItem("aiTraderWorkerToken", token);
+      status.textContent = "اتصال موفق است؛ API صرافی پاسخ داد.";
+    } else {
+      status.textContent = "خطا: " + (data.error || response.status);
+    }
+  } catch (error) {
+    status.textContent = "خطای ارتباط: " + error.message;
+  }
+}
+</script>
 </body>
 </html>
