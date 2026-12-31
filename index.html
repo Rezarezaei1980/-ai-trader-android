@@ -607,5 +607,326 @@ function loadChart() {
 setSide("LONG");
 loadChart();
 </script>
+  
+<script>
+/* AI TRADER PRO — FUTURES SIGNAL SCANNER */
+(function(){
+
+if(document.getElementById("aiSignalSection")) return;
+
+const menu=document.querySelector(".menu");
+const main=document.querySelector("main");
+if(!menu||!main){alert("ساختار اصلی برنامه پیدا نشد.");return;}
+
+const nav=document.createElement("button");
+nav.textContent="⌕ اسکن سیگنال";
+nav.onclick=function(){showSection("aiSignalSection",nav)};
+const tradeNav=[...menu.querySelectorAll("button")].find(b=>b.textContent.includes("معامله"));
+menu.insertBefore(nav,tradeNav||null);
+
+const style=document.createElement("style");
+style.textContent=`
+#aiSignalSection .scanGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#aiSignalSection .scanProgress{height:8px;background:#253249;border-radius:10px;overflow:hidden;margin:14px 0}
+#aiSignalSection .scanProgress div{height:100%;width:0;background:#16c784;transition:width .2s}
+#aiSignalSection .sigLong{color:#16c784;font-weight:bold}
+#aiSignalSection .sigShort{color:#ea3943;font-weight:bold}
+#aiSignalSection .sigScore{color:#e8b34d;font-weight:bold}
+#aiSignalSection .scanTable{overflow:auto}
+#aiSignalSection table{width:100%;border-collapse:collapse;white-space:nowrap}
+#aiSignalSection th,#aiSignalSection td{padding:11px 8px;border-bottom:1px solid #253249;text-align:right}
+#aiSignalSection th{color:#8291a8;font-size:11px}
+#aiSignalSection .scanInfo{padding:12px;background:#282315;border:1px solid #66522a;color:#e8c77c;border-radius:8px;line-height:1.9;margin-top:12px}
+#aiSignalSection .scanStatus{color:#a9c8ff;margin-top:10px;overflow-wrap:anywhere}
+@media(max-width:600px){#aiSignalSection .scanGrid{grid-template-columns:1fr 1fr}}
+`;
+document.head.appendChild(style);
+
+const section=document.createElement("section");
+section.id="aiSignalSection";
+section.className="hidden";
+section.innerHTML=`
+<div class="section-head">
+<h3>اسکن هوشمند فیوچرز</h3>
+<span class="muted" id="aiScanState">آماده اسکن</span>
+</div>
+<div class="card">
+<div class="scanGrid">
+<div class="field">
+<label>تعداد بازارها</label>
+<select id="aiScanLimit">
+<option value="50">۵۰ بازار</option>
+<option value="100">۱۰۰ بازار</option>
+<option value="250">۲۵۰ بازار</option>
+<option value="500" selected>۵۰۰ بازار</option>
+<option value="all">همه بازارها</option>
+</select>
+</div>
+<div class="field">
+<label>حداقل امتیاز</label>
+<select id="aiScanScore">
+<option value="55">۵۵</option>
+<option value="65" selected>۶۵</option>
+<option value="75">۷۵</option>
+<option value="85">۸۵</option>
+</select>
+</div>
+<div class="field">
+<label>منبع اطلاعات</label>
+<input value="OKX Futures" disabled>
+</div>
+</div>
+<div class="toolbar" style="margin-top:15px">
+<button class="btn-green" id="aiStartScan">شروع اسکن</button>
+<button class="btn-muted" id="aiStopScan">توقف</button>
+<button class="btn-muted" id="aiClearScan">پاک کردن نتایج</button>
+</div>
+<div class="scanProgress"><div id="aiScanBar"></div></div>
+<div class="scanStatus" id="aiScanMessage">آماده دریافت اطلاعات بازار</div>
+<div class="scanInfo">
+تحلیل بر اساس EMA 9/21، RSI، ATR، حجم معاملات و هم‌جهتی تایم‌فریم‌های ۵، ۱۵ و ۶۰ دقیقه انجام می‌شود.
+سیگنال‌ها صرفاً خروجی الگوریتم هستند و تضمین سود نیستند.
+</div>
+</div>
+<div class="section card">
+<div class="section-head">
+<h3>سیگنال‌های معاملاتی</h3>
+<span id="aiSignalCount">۰ سیگنال</span>
+</div>
+<div class="scanTable">
+<table>
+<thead>
+<tr>
+<th>نماد</th><th>جهت</th><th>امتیاز</th>
+<th>ورود</th><th>حد ضرر</th><th>TP1</th><th>TP2</th><th>TP3</th><th>انتقال</th>
+</tr>
+</thead>
+<tbody id="aiSignalRows">
+<tr><td colspan="9">برای شروع اسکن را بزن.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+`;
+main.insertBefore(section,main.querySelector("#trade"));
+
+let stopped=false;
+let running=false;
+let signals=[];
+
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
+
+async function okx(path){
+const response=await fetch("https://www.okx.com"+path,{cache:"no-store"});
+if(!response.ok)throw new Error("OKX HTTP "+response.status);
+const json=await response.json();
+if(json.code!=="0")throw new Error(json.msg||"خطای دریافت اطلاعات OKX");
+return json.data||[];
+}
+
+function ema(values,period){
+const k=2/(period+1);
+let result=values[0];
+for(let i=1;i<values.length;i++){
+result=values[i]*k+result*(1-k);
+}
+return result;
+}
+
+function rsi(values){
+let gain=0,loss=0;
+for(let i=values.length-14;i<values.length;i++){
+const diff=values[i]-values[i-1];
+if(diff>0)gain+=diff;
+else loss-=diff;
+}
+if(loss===0)return 100;
+return 100-100/(1+gain/loss);
+}
+
+function analyse(raw){
+/* OKX candles: newest first; ignore unclosed candle */
+const candles=raw.filter(x=>x[8]==="1").slice().reverse();
+if(candles.length<35)return null;
+
+const close=candles.map(x=>Number(x[4]));
+const last=close[close.length-1];
+const e9=ema(close.slice(-35),9);
+const e21=ema(close.slice(-35),21);
+
+let ranges=[];
+for(let i=1;i<candles.length;i++){
+const high=Number(candles[i][2]);
+const low=Number(candles[i][3]);
+const previous=Number(candles[i-1][4]);
+ranges.push(Math.max(high-low,Math.abs(high-previous),Math.abs(low-previous)));
+}
+const atr=ranges.slice(-14).reduce((a,b)=>a+b,0)/14;
+
+const currentVolume=Number(candles[candles.length-1][5]);
+const averageVolume=candles.slice(-21,-1)
+.reduce((a,x)=>a+Number(x[5]),0)/20;
+
+return{
+price:last,
+ema9:e9,
+ema21:e21,
+rsi:rsi(close),
+atr:atr,
+volumeRatio:averageVolume?currentVolume/averageVolume:1
+};
+}
+
+async function analyseMarket(symbol){
+const endpoint="/api/v5/market/candles?instId="+encodeURIComponent(symbol);
+const [five,fifteen,hour]=await Promise.all([
+okx(endpoint+"&bar=5m&limit=100"),
+okx(endpoint+"&bar=15m&limit=80"),
+okx(endpoint+"&bar=1H&limit=80")
+]);
+
+const a=analyse(five);
+const b=analyse(fifteen);
+const c=analyse(hour);
+
+if(!a||!b||!c)return null;
+
+let side="";
+if(a.ema9>a.ema21&&b.ema9>b.ema21&&c.ema9>c.ema21&&a.rsi>=50&&a.rsi<=70){
+side="LONG";
+}
+if(a.ema9<a.ema21&&b.ema9<b.ema21&&c.ema9<c.ema21&&a.rsi>=30&&a.rsi<=50){
+side="SHORT";
+}
+if(!side)return null;
+
+let score=60;
+if(a.volumeRatio>1.05)score+=10;
+if(side==="LONG"&&a.rsi>=55&&a.rsi<=65)score+=10;
+if(side==="SHORT"&&a.rsi>=35&&a.rsi<=45)score+=10;
+
+const trendStrength=Math.abs(a.ema9-a.ema21)/a.price*10000;
+score+=Math.min(10,trendStrength);
+score=Math.min(100,Math.round(score));
+
+if(score<Number($("aiScanScore").value))return null;
+
+const distance=Math.max(a.atr*1.5,a.price*.002);
+const entry=a.price;
+
+return{
+symbol,side,score,entry,
+sl:side==="LONG"?entry-distance:entry+distance,
+tp1:side==="LONG"?entry+distance:entry-distance,
+tp2:side==="LONG"?entry+distance*2:entry-distance*2,
+tp3:side==="LONG"?entry+distance*3:entry-distance*3
+};
+}
+
+function render(){
+$("aiSignalCount").textContent=signals.length+" سیگنال";
+$("aiSignalRows").innerHTML=signals.map((s,i)=>`
+<tr>
+<td>${s.symbol}</td>
+<td class="${s.side==="LONG"?"sigLong":"sigShort"}">${s.side}</td>
+<td class="sigScore">${s.score}/100</td>
+<td>${fmt(s.entry)}</td>
+<td>${fmt(s.sl)}</td>
+<td>${fmt(s.tp1)}</td>
+<td>${fmt(s.tp2)}</td>
+<td>${fmt(s.tp3)}</td>
+<td><button class="btn-blue btn-small" data-signal="${i}">انتقال</button></td>
+</tr>`).join("")||'<tr><td colspan="9">سیگنال معتبری پیدا نشد.</td></tr>';
+
+section.querySelectorAll("[data-signal]").forEach(button=>{
+button.onclick=()=>{
+const s=signals[Number(button.dataset.signal)];
+$("tradeSymbol").value=s.symbol;
+$("takeProfit").value=s.tp1;
+$("stopLoss").value=s.sl;
+if(typeof setSide==="function")setSide(s.side);
+showSection("trade",tradeNav);
+if(typeof showMessage==="function"){
+showMessage("tradeMessage","سیگنال منتقل شد. سفارش هنوز ارسال نشده است؛ جزئیات را بررسی کن.");
+}
+};
+});
+}
+
+async function start(){
+if(running)return;
+running=true;
+stopped=false;
+$("aiStartScan").disabled=true;
+$("aiScanState").textContent="در حال اسکن";
+$("aiScanMessage").textContent="دریافت فهرست قراردادهای فیوچرز...";
+signals=[];
+render();
+
+try{
+let instruments=await okx("/api/v5/public/instruments?instType=SWAP");
+instruments=instruments.filter(x=>
+x.state==="live"&&x.settleCcy==="USDT"&&x.instId.endsWith("-USDT-SWAP")
+);
+
+const tickers=await okx("/api/v5/market/tickers?instType=SWAP");
+const volumes=new Map(tickers.map(x=>[x.instId,Number(x.volCcy24h)||0]));
+instruments.sort((a,b)=>(volumes.get(b.instId)||0)-(volumes.get(a.instId)||0));
+
+const limit=$("aiScanLimit").value;
+if(limit!=="all")instruments=instruments.slice(0,Number(limit));
+
+let next=0,done=0;
+const found=[];
+
+async function worker(){
+while(!stopped){
+const index=next++;
+if(index>=instruments.length)return;
+const symbol=instruments[index].instId;
+try{
+const result=await analyseMarket(symbol);
+if(result)found.push(result);
+}catch(error){
+/* Skip a temporarily unavailable market */
+}
+done++;
+$("aiScanBar").style.width=Math.round(done/instruments.length*100)+"%";
+$("aiScanMessage").textContent=
+"بررسی "+done+" از "+instruments.length+
+" بازار | سیگنال معتبر: "+found.length;
+if(done%3===0)await new Promise(resolve=>setTimeout(resolve,250));
+}
+}
+
+await Promise.all([worker(),worker()]);
+signals=found.sort((a,b)=>b.score-a.score);
+render();
+$("aiScanState").textContent=stopped?"اسکن متوقف شد":"اسکن کامل شد";
+}catch(error){
+$("aiScanState").textContent="خطای دریافت اطلاعات";
+$("aiScanMessage").textContent=error.message+
+"؛ ممکن است دسترسی مستقیم OKX از شبکه محدود باشد.";
+}finally{
+running=false;
+$("aiStartScan").disabled=false;
+}
+}
+
+$("aiStartScan").onclick=start;
+$("aiStopScan").onclick=()=>{
+stopped=true;
+$("aiScanState").textContent="در حال توقف...";
+};
+$("aiClearScan").onclick=()=>{
+signals=[];
+render();
+$("aiScanMessage").textContent="نتایج پاک شد.";
+};
+
+})();
+</script>
+
 </body>
 </html>
